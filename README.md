@@ -1,3 +1,5 @@
+![Meitou Work Manager](images/banner.jpg)
+
 # Meitou Work Manager
 
 Sends everyone in your base to the job they're best at, keeps the farms harvested and the machines fed, and puts idle people on the training dummies, all from one window.
