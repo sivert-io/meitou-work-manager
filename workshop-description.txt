@@ -12,7 +12,17 @@ Puts everyone in your base on the job they're best at, all from one window.
 [/list]
 
 [h2]How to use it[/h2]
-Click [b]Work[/b] above the command dock and leave Auto plan on. Turn Managed off for anyone you want to run yourself, like a medic or a hauler. The mod takes over a managed person's job list.
+[b]1. Open the window.[/b] Click [b]Work[/b], just above the command dock in the bottom right.
+[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_1_work_button.png[/img]
+
+[b]2. Leave Auto plan on.[/b] It's the first switch in the top bar. The mod staffs everything for you.
+[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_2_auto_plan.png[/img]
+
+[b]3. Pick a Focus[/b] if you want something other than food first.
+[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_4_focus.png[/img]
+
+[b]4. Turn Managed off[/b] for anyone you want to run yourself, like a medic or a hauler. The mod takes over a managed person's job list.
+[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_3_managed.png[/img]
 
 Source and full guide: https://github.com/sivert-io/meitou-work-manager
 Unofficial. The Meitou team didn't make it and doesn't endorse it.

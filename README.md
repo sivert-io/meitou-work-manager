@@ -2,7 +2,7 @@
 
 Sends everyone in your base to the job they're best at, keeps the farms harvested and the machines fed, and puts idle people on the training dummies, all from one window.
 
-<!-- screenshot: images/window.png (the Work window with the stations list and a station selected) -->
+![The Work window](images/window.jpg)
 
 | | |
 |---|---|
@@ -30,11 +30,23 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 ## How to use it
 
-1. Click the **Work** pill above the command dock to open the window.
-2. Leave **Auto plan** on. The mod looks at your people, their skills and your stations, and staffs everything for you.
-3. Pick a **Focus** if you want something other than food first: **Battle ready** or **Technology**.
-4. Check the **Work** line under any character's stats to see what they've been given.
-5. Turn **Managed** off for anyone you want to run by hand, like a hauler or a medic.
+**1. Open the window.** Click **Work**, just above the command dock in the bottom right.
+
+![The Work button above the command dock](images/wm_1_work_button.png)
+
+**2. Leave Auto plan on.** It's the first switch in the top bar. The mod looks at your people, their skills and your stations, and staffs everything for you.
+
+![The Auto plan switch](images/wm_2_auto_plan.png)
+
+**3. Pick a Focus** if you want something other than food first: **Battle ready** or **Technology**.
+
+![The Focus buttons](images/wm_4_focus.png)
+
+**4. Turn Managed off** for anyone you want to run by hand, like a hauler or a medic. The list is in the bottom right of the window.
+
+![The Managed switches](images/wm_3_managed.png)
+
+Check the **Work** line under any character's stats to see what they've been given.
 
 The mod plans again every 10 seconds of game time, and right after you change anything, paused or not.
 
@@ -51,8 +63,6 @@ The mod plans again every 10 seconds of game time, and right after you change an
 **Trains idle people.** Anyone with nothing to do trains on your dummies until they reach the dummy's cap. With **Weapon XP** on, a melee attack dummy also raises the skill of the weapon they're holding, at half the dummy's rate.
 
 **Says "Inventory full".** When someone stops harvesting because the farm's store is full and walks off to carry the crop away, the words float over their head.
-
-<!-- screenshot: images/priority.png (the Focus and Priority rows) -->
 
 ## The window
 
