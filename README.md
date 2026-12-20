@@ -127,6 +127,14 @@ The mod plans again every 10 seconds of game time, and right after you change an
 
 Want labels over your farms and machines? Hold Alt with [Meitou Alt Overview](https://github.com/sivert-io/meitou-alt-overview).
 
+<details>
+<summary><b>Releasing (for maintainers)</b></summary>
+
+- **GitHub:** push a tag like `v0.2.0`. GitHub Actions builds the mod and attaches the zip to a release.
+- **Steam Workshop:** run `.\publish.ps1 -User <steam name> -Note "What changed"`. It needs [SteamCMD](https://developer.valvesoftware.com/wiki/SteamCMD) and asks you to sign in. The first run creates a private item and saves its id in `workshop-id.txt` (commit it). Add `-Public` to make it public. An optional `images/preview.png` (under 1 MB) becomes the Workshop picture.
+
+</details>
+
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md). Free to use, share and change for anything noncommercial. Commercial use isn't allowed.
