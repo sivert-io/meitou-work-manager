@@ -1,20 +1,18 @@
-Sends everyone in your base to the job they're best at, keeps the farms harvested and the machines fed, and puts idle people on the training dummies, all from one window.
+Puts everyone in your base on the job they're best at, all from one window.
 
-[b]Needs Meitou[/b], the open-source Kenshi client, with the Meitou HUD. Tested on Meitou 0.39.1. Start with Play, not Continue, the first time.
+[b]Needs Meitou[/b], the open-source Kenshi client, with the Meitou HUD. Tested on Meitou 0.39.1. The first time, start with Play, not Continue.
 
 [h2]What it does[/h2]
 [list]
-[*][b]Staffs stations by skill.[/b] Your best weaponsmith goes to the weapon bench, your best researcher to research.
-[*][b]Puts food first.[/b] Farms, stoves and the silo get workers before mines and benches. Change the order in one click: Food first, Battle ready or Technology.
-[*][b]Sends a crew to ripe farms.[/b] Up to 3 people drop what they're doing to harvest.
-[*][b]Keeps machines topped up.[/b] An empty farm or machine gets someone to fill it.
-[*][b]Trains idle people[/b] on your dummies, up to each dummy's cap.
+[*]Your best weaponsmith goes to the weapon bench, your best researcher to research.
+[*]Farms, stoves and the silo get workers first. One click switches to Battle ready or Technology.
+[*]A ripe farm gets up to 3 people to harvest it.
+[*]An empty farm or machine gets someone to fill it.
+[*]Idle people train on your dummies.
 [/list]
 
 [h2]How to use it[/h2]
-Click the [b]Work[/b] pill above the command dock. Leave Auto plan on and the mod staffs everything. Turn Managed off for anyone you want to run by hand, like a hauler or a medic.
+Click [b]Work[/b] above the command dock and leave Auto plan on. Turn Managed off for anyone you want to run yourself, like a medic or a hauler. The mod takes over a managed person's job list.
 
-The mod replaces a managed person's job list, so their hauling and medic jobs are gone.
-
-Source, full guide and issues: https://github.com/sivert-io/meitou-work-manager
-An unofficial community mod. The Meitou team didn't make it and doesn't endorse it.
+Source and full guide: https://github.com/sivert-io/meitou-work-manager
+Unofficial. The Meitou team didn't make it and doesn't endorse it.
