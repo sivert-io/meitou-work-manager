@@ -1,63 +1,122 @@
 # Meitou Work Manager
 
-An unofficial community code mod for [Meitou](https://github.com/VlcekM/MeitouClient), the open-source Kenshi client. Not made or endorsed by the Meitou team.
+Sends everyone in your base to the job they're best at, keeps the farms harvested and the machines fed, and puts idle people on the training dummies, all from one window.
 
-Everyone goes where their skills fit best. People with nothing to do train.
+<!-- screenshot: images/window.png (the Work window with the stations list and a station selected) -->
 
-## Use
+| | |
+|---|---|
+| **Tested on** | Meitou 0.39.1 (code-mod API 10) |
+| **Needs** | The Meitou HUD |
+| **License** | [PolyForm Noncommercial 1.0.0](LICENSE.md) |
 
-Click **Work** above the command dock (Meitou HUD) to open the window. Under each character's stats, a **Work** line shows what the mod has them doing. You can also bind a key to "Open the work manager" in the controls. J is the game's Rescue key, so the mod has no default key.
+An unofficial community mod for [Meitou](https://github.com/VlcekM/MeitouClient), the open-source Kenshi client. The Meitou team didn't make it and doesn't endorse it.
 
-- **Top bar:**
-  - **Auto plan** (on by default): the mod orders the stations and sets their rules and worker counts itself.
-  - **Keep topped up** (on by default): a farm out of water, or a machine with an empty input that nobody works, gets someone to fill it first. They then go back to their own work.
-  - **Managing:** turns the whole mod off.
-  - **Auto-train:** idle people train on your dummies.
-  - **Weapon XP:** weapon skill also rises at melee attack dummies.
-- **Focus:** one-click priority orders. **Food first** (default), **Battle ready** (weapon, armour and bow benches, then training) or **Technology** (research, electrical and robotics benches).
-- **Priority:** the station categories in order: Food, Crops & drinks, Mining, Refining, Technology, Military, Other, Training. Click one to move it up a place. The auto plan gives every station in a higher category its first worker before a lower category gets any. Picking a focus or moving a category turns the auto plan on.
-- **Left:** your stations, top = most important. Move them with ^ and v. Click a station's row to edit it. Moving a station turns the auto plan off.
-- **Right:** who that station takes, and how many. Changing a rule turns the auto plan off.
-  - **Best skill:** the best free person for it.
-  - **Anyone:** whoever the skilled stations below need least (good for farms).
-  - **Skill at least X / Skill below X:** only people over or under a threshold.
-  - **Lowest skill:** trainees.
-  - **Off:** nobody is sent there.
-- **People:** what each person is doing. Turn **Managed** off for anyone you want to control by hand.
+## Install
 
-## The auto plan
+1. Build it with `.\build.ps1` (needs the .NET 11 SDK). It copies the mod to Kenshi's `mods\WorkManager`.
+2. Enable **WorkManager** in the Meitou launcher's mod list.
+3. Start with **Play** and load your save. **Continue** loads the mods the save was made with, so a newly enabled mod won't load.
 
-- **Order:** by the priority categories (food first by default). Food is every farm, stove and silo in the food chain. Cotton, hemp and drink stills are "Crops & drinks".
-- **Rules:** crafting and research benches take the best person with skill 15 or more. If nobody free is that good, the bench stays empty. Everything else takes "Anyone".
-- **Workers:**
-  1. Specialists come first. Anyone with 30+ in a crafting or research skill gets a place at a bench that uses it.
-  2. The kinds of station then take turns, one worker each turn. Within a kind, each different station gets a worker before a repeat does, so eight cactus farms don't take everyone before the mine gets a person.
+## How to use it
 
-## How it decides
+1. Click the **Work** pill above the command dock to open the window.
+2. Leave **Auto plan** on. The mod looks at your people, their skills and your stations, and staffs everything for you.
+3. Pick a **Focus** if you want something other than food first: **Battle ready** or **Technology**.
+4. Check the **Work** line under any character's stats to see what they've been given.
+5. Turn **Managed** off for anyone you want to run by hand, like a hauler or a medic.
 
-Every 10 seconds of game time, and right after any change (paused too):
+The mod plans again every 10 seconds of game time, and right after you change anything, paused or not.
 
-1. Specialists go to their benches. Then stations take people in rank order, each taking the best free people its rule allows, up to its worker count.
-2. Each managed person's job list is **replaced** with:
-   - their station
-   - up to 3 backup stations with room, the ones that use what they're best at
+## What it does
+
+**Staffs your stations by skill.** Your best weaponsmith goes to the weapon bench, your best researcher to research. Anyone with 30 or more in a crafting or research skill keeps a place at a bench that uses it.
+
+**Puts food first.** Every farm, stove and silo in the food chain gets a worker before mines and benches do. You can change the order.
+
+**Sends a crew to ripe farms.** A ripe farm, or one whose store is full, pulls in up to 3 people ahead of anything else. The best farmers go first, since a low roll gives nothing. Specialists stay at their benches.
+
+**Keeps machines and farms topped up.** A farm out of water, or a machine with an empty input that nobody works, gets someone to fill it. They go back to their own work after.
+
+**Trains idle people.** Anyone with nothing to do trains on your dummies until they reach the dummy's cap. With **Weapon XP** on, a melee attack dummy also raises the skill of the weapon they're holding, at half the dummy's rate.
+
+**Says "Inventory full".** When someone stops harvesting because the farm's store is full and walks off to carry the crop away, the words float over their head.
+
+<!-- screenshot: images/priority.png (the Focus and Priority rows) -->
+
+## The window
+
+**Top bar**
+
+| Switch | What it does |
+|---|---|
+| Auto plan | The mod orders the stations and sets their rules and worker counts. On by default. |
+| Keep topped up | Empty farms and machines get filled first. On by default. |
+| Managing | Turns the whole mod on or off. |
+| Auto-train | Idle people train on your dummies. |
+| Weapon XP | Melee attack dummies also raise weapon skill. |
+
+**Focus** sets the priority order in one click.
+
+| Focus | Order |
+|---|---|
+| Food first (default) | Food, crops, mining, refining, tech, military, other, training |
+| Battle ready | Military, training, food, mining, refining, crops, tech, other |
+| Technology | Tech, food, mining, refining, crops, military, other, training |
+
+**Priority** shows the categories from high to low. Click one to pick it up, then click where it should go. Every station in a higher category gets its first worker before a lower category gets any.
+
+| Category | Stations |
+|---|---|
+| Food | Farms, the grain silo and stoves that feed people |
+| Crops | Cotton and hemp farms, drink stills |
+| Mining | Mines |
+| Refining | Refineries, furnaces, looms |
+| Tech | Research, electrical and robotics benches |
+| Military | Weapon, armour and bow smithing, leather |
+| Other | Medical benches and everything else |
+| Training | Dummies |
+
+**Stations** are on the left, most important at the top. Click a row to edit it on the right. Moving a station or changing its rule turns the auto plan off, so your own setup stays put.
+
+| Rule | Who it takes |
+|---|---|
+| Best skill | The best free person |
+| Anyone | Whoever the skilled stations need least. Good for farms. |
+| Skill at least X | Only people at X or above |
+| Skill below X | Only people under X |
+| Lowest skill | Trainees |
+| Off | Nobody |
+
+**People**, bottom right, shows what each person is doing.
+
+<details>
+<summary><b>How it decides, step by step</b></summary>
+
+1. Specialists go to their benches first.
+2. Stations then take people in priority order. Each kind of station gets one worker before a second one does, so eight cactus farms can't take everyone before the mine gets a person.
+3. Crafting and research benches only take someone with skill 15 or more. If nobody free is that good, the bench stays empty.
+4. Each managed person gets a job list, in this order:
+   - a ripe farm to harvest or an empty machine to fill, if they were picked for one
+   - their own station
+   - 4 backups from the top priority categories, spread so different people cover different farms
+   - 3 backups that use what they're best at
    - training dummies they can still learn from
+5. The game's own job system works down the list. When their station has nothing to do, like a crop that's still growing, they move to the next job.
 
-   Their own jobs (hauling, medic, rescue, building) are wiped.
-3. The game's job system runs the list. If the station is blocked or idle (a farm between plantings, a bench with no input), the person moves on to a backup, then training.
+</details>
 
-Settings are saved with the game.
+## Good to know
 
-**Weapon XP:** while someone trains at a melee attack dummy with a weapon out, that weapon's skill also rises, at half the dummy's rate and up to the dummy's cap. The base game doesn't do this.
+- The mod **replaces** a managed person's job list. Their hauling, medic, rescue and building jobs are gone. Keep a hauler and a medic unmanaged.
+- Only finished stations you own count. Natural resource nodes don't.
+- A harvest goes into the farm's own small store. When it's full, someone has to carry it to storage before the harvest can go on. That walk is how the game works.
+- J is the game's Rescue key, so the mod has no default key. Bind one to "Open the work manager" in the controls if you want.
+- Settings are saved with your game.
+- Each plan writes `debug.txt` in the mod's folder: every station's rule and workers, and every person's skills, station, current activity and job list.
 
-## Notes
-
-- Managed people don't haul or heal anymore. Keep a hauler and a medic unmanaged.
-- Only finished stations you own count. Natural resource nodes are not included.
-- **Debug:** every solve rewrites `debug.txt` in the mod's folder. It lists each station's rule, workers and assigned people, and each person's work skills, assignment, current activity and job list.
-- Build: `.\build.ps1` (needs the .NET 11 SDK). It builds and copies the mod to Kenshi's `mods\WorkManager`.
-- Hold-Alt farm and machine labels moved to their own mod, [Meitou Alt Overview](https://github.com/sivert-io/meitou-alt-overview).
+Want labels over your farms and machines? Hold Alt with [Meitou Alt Overview](https://github.com/sivert-io/meitou-alt-overview).
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md): free to use, share and change for any noncommercial purpose. Commercial use isn't allowed.
+[PolyForm Noncommercial 1.0.0](LICENSE.md). Free to use, share and change for anything noncommercial. Commercial use isn't allowed.
