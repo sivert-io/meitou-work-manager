@@ -4,10 +4,10 @@ param([string]$KenshiPath = $(if ($env:KENSHI_PATH) { $env:KENSHI_PATH } else { 
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-dotnet build -c Release
+dotnet build src -c Release
 if ($LASTEXITCODE -ne 0) { Write-Host "Build failed" -ForegroundColor Red; exit $LASTEXITCODE }
 
 $target = Join-Path $KenshiPath "mods\WorkManager"
 New-Item -ItemType Directory -Force $target | Out-Null
-Copy-Item "bin\Release\net11.0\WorkManager.dll", "meitou.json", "WorkManager.mod" $target -Force
+Copy-Item "src\bin\Release\net11.0\WorkManager.dll", "mod\meitou.json", "mod\WorkManager.mod" $target -Force
 Write-Host "Installed to $target. Enable WorkManager in the launcher's mod list, then press Play (not Continue)." -ForegroundColor Green
