@@ -1,28 +1,48 @@
-Puts everyone in your base on the job they're best at, all from one window.
+[h1]Work Manager[/h1]
+Puts everyone in your base on the job they're best at, keeps the farms harvested and the machines fed, and trains whoever is idle. All from one window.
 
-[b]Needs Meitou[/b], the open-source Kenshi client, with the Meitou HUD. Tested on Meitou 0.39.1. The first time, start with Play, not Continue.
+[b]Needs Meitou[/b], the open-source Kenshi client, with the Meitou HUD. Tested on Meitou 0.39.1.
 
-[h2]What it does[/h2]
+[hr][/hr]
+
+[h2]Features[/h2]
 [list]
-[*]Your best weaponsmith goes to the weapon bench, your best researcher to research.
-[*]Farms, stoves and the silo get workers first. One click switches to Battle ready or Technology.
-[*]A ripe farm gets up to 3 people to harvest it.
-[*]An empty farm or machine gets someone to fill it.
-[*]Idle people train on your dummies.
+[*][b]Jobs by skill.[/b] Your best weaponsmith goes to the weapon bench, your best researcher to research.
+[*][b]Food first.[/b] Farms, stoves and the silo get workers before mines and benches. One click switches to Battle ready or Technology instead.
+[*][b]Harvest crews.[/b] A ripe farm pulls in up to 3 people, best farmers first.
+[*][b]Nothing runs dry.[/b] A farm out of water or a machine out of input gets someone to fill it.
+[*][b]Training.[/b] Idle people train on your dummies until they hit the dummy's cap. Melee dummies can also raise weapon skill.
+[*][b]Your call when you want it.[/b] Reorder stations, set who works where, or take anyone off the plan.
 [/list]
 
+[hr][/hr]
+
 [h2]How to use it[/h2]
-[b]1. Open the window.[/b] Click [b]Work[/b], just above the command dock in the bottom right.
+[h3]1. Open the window[/h3]
+Click [b]Work[/b], just above the command dock in the bottom right.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_1_work_button.png[/img]
 
-[b]2. Leave Auto plan on.[/b] It's the first switch in the top bar. The mod staffs everything for you.
+[h3]2. Leave Auto plan on[/h3]
+It's the first switch in the top bar. The mod looks at your people, their skills and your stations, and staffs everything.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_2_auto_plan.png[/img]
 
-[b]3. Pick a Focus[/b] if you want something other than food first.
+[h3]3. Pick a focus[/h3]
+Food first is the default. Battle ready puts weapons, armour and training first. Technology puts research first.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_4_focus.png[/img]
 
-[b]4. Turn Managed off[/b] for anyone you want to run yourself, like a medic or a hauler. The mod takes over a managed person's job list.
+[h3]4. Keep some people for yourself[/h3]
+Turn [b]Managed[/b] off for anyone you want to run by hand, like a medic or a hauler.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_3_managed.png[/img]
 
-Source and full guide: https://github.com/sivert-io/meitou-work-manager
+[hr][/hr]
+
+[h2]Good to know[/h2]
+[list]
+[*]The mod replaces a managed person's job list. Keep your medic and hauler unmanaged.
+[*]It plans again every 10 seconds, and right away when you change something.
+[*]Settings are saved with your game.
+[*]The first time, start the game with Play, not Continue. Continue loads the mods your save was made with.
+[/list]
+
+Full guide and source: [url=https://github.com/sivert-io/meitou-work-manager]github.com/sivert-io/meitou-work-manager[/url]
 Unofficial. The Meitou team didn't make it and doesn't endorse it.

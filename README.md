@@ -135,7 +135,7 @@ The mod plans again every 10 seconds of game time, and right after you change an
 - Settings are saved with your game.
 - Each plan writes `debug.txt` in the mod's folder: every station's rule and workers, and every person's skills, station, current activity and job list.
 
-Want labels over your farms and machines? Hold Alt with [Meitou Alt Overview](https://github.com/sivert-io/meitou-alt-overview).
+For labels over your farms and machines, hold Alt with [Meitou Alt Overview](https://github.com/sivert-io/meitou-alt-overview).
 
 <details>
 <summary><b>Releasing (for maintainers)</b></summary>
