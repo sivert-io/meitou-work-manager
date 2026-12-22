@@ -1,7 +1,7 @@
 [h1]Work Manager[/h1]
 Puts everyone in your base on the job they're best at, keeps the farms harvested and the machines fed, and trains whoever is idle. All from one window.
 
-[b]Needs Meitou[/b], the open-source Kenshi client, with the Meitou HUD. Tested on Meitou 0.39.1.
+[b]Needs Meitou[/b], the open-source Kenshi client, with the Meitou HUD. Tested on Meitou 0.39.1 and 0.44.1.
 
 [hr][/hr]
 
@@ -40,6 +40,7 @@ Turn [b]Managed[/b] off for anyone you want to run by hand, like a medic or a ha
 [list]
 [*]The mod replaces a managed person's job list. Keep your medic and hauler unmanaged.
 [*]It plans again every 10 seconds, and right away when you change something.
+[*]Got [b]Meitou Recruit[/b] too? A Jailers row shows up at the top of the station list, for who looks after your prisoners and how.
 [*]Settings are saved with your game.
 [*]The first time, start the game with Play, not Continue. Continue loads the mods your save was made with.
 [/list]

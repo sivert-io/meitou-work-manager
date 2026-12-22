@@ -115,16 +115,46 @@ static class MeitouWindow
         if (c.StanceToggle("flag-" + flag, rect, label, on, tooltip: tooltip)) ui.ToggleFlag(flag);
     }
 
+    // The scroll well already takes the wheel and a drag on its right edge, but draws no bar. This draws one where the game takes the drag
+    // (the same sizes as the game's own scroll: 4 px above and below, a thumb of at least 20)
+    static void ScrollBar(IMeitouCanvas c, UiRect well, float content, float offset)
+    {
+        float most = content - well.Height;
+        if (most <= 1) return;
+        float s = c.Scale, track = MathF.Max(16, well.Height - 8), thumb = Math.Clamp(track * well.Height / content, MathF.Min(track, 20), track);
+        float x = well.X + well.Width - 9 * s;
+        c.Well(new UiRect(x, well.Y + 4, 6 * s, track), 3 * s);
+        c.PaperCard(new UiRect(x, well.Y + 4 + offset / most * (track - thumb), 6 * s, thumb), 3 * s);
+    }
+
+    const string JailersRow = "#jailers";   // the selected row when it's the jailers, not a station
+
     static void Stations(IMeitouCanvas c, WorkUi ui, WorkView view, UiRect r, UiTokens t)
     {
         float s = c.Scale, headH = 20 * s, rowH = 26 * s, gap = 4 * s;
         c.Text(view.AutoPlan ? "Stations, highest priority first (auto plan)" : "Stations, highest priority first", r.X, r.Y, 12, t.BrassLight, true);
         var well = new UiRect(r.X, r.Y + headH, r.Width, r.Height - headH);
-        float content = view.Stations.Count * (rowH + gap) + gap;
+        int jailerRows = Jailers.Available ? 1 : 0;
+        float content = (view.Stations.Count + jailerRows) * (rowH + gap) + gap;
         float offset = c.BeginScrollWell("stations", well, content);
 
         string? chosen = ui.Selected ?? view.Stations.FirstOrDefault()?.Site;
         float y = well.Y + gap - offset, x = well.X + 6 * s, w = well.Width - 12 * s - 10 * s;
+        if (jailerRows > 0)
+        {
+            if (y >= well.Y && y + rowH <= well.Y + well.Height)
+            {
+                bool on = chosen == JailersRow;
+                var row = new UiRect(x, y, w, rowH);
+                if (c.Button("jailers", row, "", selected: on, tooltip: "Who looks after your prisoners, and how (from the Recruit mod)")) ui.Selected = JailersRow;
+                c.Text("Jailers", row.X + 8 * s, row.Y + 6 * s, 12, on ? t.SelectedInk : t.Main);
+                int count = view.People.Count(p => Jailers.Has(p.Id));
+                string right = Jailers.Mode switch { Jailers.Break => "Break", Jailers.WinOver => "Win over", _ => "off" };
+                if (Jailers.Mode != Jailers.Off) right += count == 0 ? "  auto" : $"  {count}";
+                c.Text(right, row.X + row.Width - Measure(right, s) - 8 * s, row.Y + 6 * s, 11, on ? t.SelectedInk : t.GreyedBright);
+            }
+            y += rowH + gap;
+        }
         if (view.Stations.Count == 0) c.Text("No finished stations yet. Build a bench, farm or training dummy.", x, y + 4 * s, 12, t.Main);
         string auto = view.AutoPlan ? " (turns the auto plan off)" : "";
         for (int i = 0; i < view.Stations.Count; i++, y += rowH + gap)
@@ -148,11 +178,17 @@ static class MeitouWindow
             c.Text(right, row.X + row.Width - Measure(right, s) - 8 * s, row.Y + 6 * s, 11, isChosen ? ink : t.GreyedBright);
         }
         c.EndScrollWell();
+        ScrollBar(c, well, content, offset);
     }
 
     static void Detail(IMeitouCanvas c, WorkUi ui, WorkView view, UiRect r, UiTokens t)
     {
         float s = c.Scale, pad = 10 * s, line = 22 * s;
+        if (ui.Selected == JailersRow && Jailers.Available)
+        {
+            JailerDetail(c, view, r, t);
+            return;
+        }
         c.Well(r);
         var st = view.Stations.FirstOrDefault(x => x.Site == ui.Selected) ?? view.Stations.FirstOrDefault();
         if (st is null) return;
@@ -204,24 +240,74 @@ static class MeitouWindow
         }
     }
 
+    static readonly (int Mode, string Name, string Text, string Tooltip)[] JailerModes =
+    [
+        (Jailers.Break, "Break", "Kept hungry, but alive, until they give in.",
+            "Just enough food to stay alive, so their despair grows. Wounds still get treated"),
+        (Jailers.WinOver, "Win over", "Fed the best food you have. Better food, more loyalty.",
+            "Hungry prisoners get the best food in storage and wounds get treated, so their loyalty grows"),
+        (Jailers.Off, "Off", "Jailers leave your prisoners alone. They can starve.", "Nobody feeds, treats or recruits prisoners"),
+    ];
+
+    // How prisoners are handled, then who does it; the changes go to the Recruit mod
+    static void JailerDetail(IMeitouCanvas c, WorkView view, UiRect r, UiTokens t)
+    {
+        float s = c.Scale, pad = 10 * s, rowH = 24 * s, gap = 3 * s, x = r.X + pad, w = r.Width - 2 * pad, y = r.Y + pad;
+        c.Text("Jailers", x, y, 15, t.BrassLight);
+        y += 24 * s;
+        c.Text("Your prisoners", x, y, 11, t.BrassLight, true);
+        y += 18 * s;
+        int mode = Jailers.Mode;
+        float mw = (w - 2 * 4 * s) / 3;
+        for (int i = 0; i < JailerModes.Length; i++)
+        {
+            var (value, name, _, tooltip) = JailerModes[i];
+            if (c.Button("jailmode" + i, new UiRect(x + i * (mw + 4 * s), y, mw, 26 * s), name, selected: value == mode, tooltip: tooltip) && value != mode)
+                Jailers.SetMode(value);
+        }
+        y += 32 * s;
+        c.Text(JailerModes.First(m => m.Mode == mode).Text, x, y, 12, t.GreyedBright);
+        y += 22 * s;
+        c.Text(view.People.Any(p => Jailers.Has(p.Id)) ? "Who does it" : "Who does it: whoever is closest", x, y, 11, t.BrassLight, true);
+        y += 18 * s;
+
+        var well = new UiRect(r.X, y, r.Width, r.Y + r.Height - y);
+        float content = view.People.Count * (rowH + gap) + gap, offset = c.BeginScrollWell("jailer-people", well, content);
+        float bw = 86 * s, right = well.X + well.Width - 18 * s;
+        y = well.Y + gap - offset;
+        for (int i = 0; i < view.People.Count; i++, y += rowH + gap)
+        {
+            if (y < well.Y || y + rowH > well.Y + well.Height) continue;   // the game's buttons ignore the well's clip, so only whole rows
+            var p = view.People[i];
+            bool on = Jailers.Has(p.Id);
+            c.Text(p.Name, well.X + 8 * s, y + 5 * s, 12, t.Main);
+            if (c.StanceToggle("jail" + i, new UiRect(right - bw, y, bw, rowH), on ? "Jailer" : "Off", on,
+                tooltip: on ? "Click to take the job away" : "Click to make them a jailer. They keep their other work and see to prisoners first"))
+                Jailers.Set(p.Character, !on);
+        }
+        c.EndScrollWell();
+        ScrollBar(c, well, content, offset);
+    }
+
     static void People(IMeitouCanvas c, WorkUi ui, WorkView view, UiRect r, UiTokens t)
     {
         float s = c.Scale, headH = 20 * s, rowH = 24 * s, gap = 3 * s;
         c.Text("People", r.X, r.Y, 12, t.BrassLight, true);
         var well = new UiRect(r.X, r.Y + headH, r.Width, r.Height - headH);
-        float offset = c.BeginScrollWell("people", well, view.People.Count * (rowH + gap) + gap);
+        float content = view.People.Count * (rowH + gap) + gap, offset = c.BeginScrollWell("people", well, content);
         float x = well.X + 8 * s, w = well.Width - 16 * s - 10 * s, y = well.Y + gap - offset, bw = 86 * s;
         for (int i = 0; i < view.People.Count; i++, y += rowH + gap)
         {
             if (y < well.Y || y + rowH > well.Y + well.Height) continue;   // the game's buttons ignore the well's clip, so only whole rows
             var p = view.People[i];
             c.Text(p.Name, x, y + 5 * s, 12, t.Main);
-            c.Text(p.Doing, x + (w - bw) * 0.45f, y + 5 * s, 12, t.GreyedBright);
+            c.Text(Jailers.Has(p.Id) ? p.Doing + ", jailer" : p.Doing, x + (w - bw) * 0.45f, y + 5 * s, 12, t.GreyedBright);
             if (c.StanceToggle("man" + i, new UiRect(x + w - bw, y, bw, rowH), p.Managed ? "Managed" : "Off", p.Managed,
                 tooltip: p.Managed ? "Click to leave this person's jobs alone" : "Click to let the work manager give this person jobs"))
                 ui.Manage(p.Id.ToString(CultureInfo.InvariantCulture));
         }
         c.EndScrollWell();
+        ScrollBar(c, well, content, offset);
     }
 
     static void Stepper(IMeitouCanvas c, string id, string label, string value, UiRect r, Action down, Action up, UiTokens t)

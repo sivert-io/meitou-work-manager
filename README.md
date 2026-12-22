@@ -8,7 +8,7 @@ Sends everyone in your base to the job they're best at, keeps the farms harveste
 
 | | |
 |---|---|
-| **Tested on** | Meitou 0.39.1 (code-mod API 10) |
+| **Tested on** | Meitou 0.39.1 and 0.44.1 |
 | **Needs** | The Meitou HUD |
 | **License** | [PolyForm Noncommercial 1.0.0](LICENSE.md) |
 
@@ -121,6 +121,8 @@ The mod plans again every 10 seconds of game time, and right after you change an
 | Off | Nobody |
 
 **People**, bottom right, shows what each person is doing.
+
+**Jailers** is the first row in the station list when you also have [Meitou Recruit](https://github.com/sivert-io/meitou-recruit). Pick whether they break your prisoners or win them over, and who does it. Jailers keep their other work and see to prisoners first.
 
 <details>
 <summary><b>How it decides, step by step</b></summary>
