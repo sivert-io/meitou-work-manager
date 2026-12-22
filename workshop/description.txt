@@ -1,7 +1,17 @@
 [h1]Work Manager[/h1]
 Puts everyone in your base on the job they're best at, keeps the farms harvested and the machines fed, and trains whoever is idle. All from one window.
 
-[b]Needs Meitou[/b], the open-source Kenshi client, with the Meitou HUD. Tested on Meitou 0.39.1 and 0.44.1.
+[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client, with the Meitou HUD. Tested on Meitou 0.39.1 and 0.44.1.
+
+[hr][/hr]
+
+[h2]Install[/h2]
+[olist]
+[*]Get [url=https://github.com/VlcekM/MeitouClient]Meitou[/url] if you don't have it. This mod does nothing in normal Kenshi.
+[*]Subscribe here.
+[*]Turn on [b]WorkManager[/b] in the Meitou launcher's mod list.
+[*]Start with [b]Play[/b] and load your save. Don't use Continue the first time: it loads the mods your save was made with, so this one won't be on.
+[/olist]
 
 [hr][/hr]
 
@@ -49,7 +59,16 @@ This row needs [b]Meitou Recruit[/b]. It lists every prisoner and roughly how lo
 [*]Your medic needs a first aid kit on them.
 [*]It plans again every 10 seconds, and right away when you change something.
 [*]Settings are saved with your game.
-[*]The first time, start the game with Play, not Continue. Continue loads the mods your save was made with.
+[/list]
+
+[hr][/hr]
+
+[h2]Something not working?[/h2]
+[list]
+[*]Check that the mod is on in the launcher, and that you started with Play.
+[*]No Work button? It needs the Meitou HUD. The [b]U[/b] key opens the window too.
+[*]Someone won't do what you tell them? The mod may be giving them jobs. Turn [b]Managed[/b] off for them.
+[*]Still stuck? Leave a comment with your Meitou version and what you see. A screenshot helps a lot. You can also [url=https://github.com/sivert-io/meitou-work-manager/issues]report it on GitHub[/url].
 [/list]
 
 [hr][/hr]

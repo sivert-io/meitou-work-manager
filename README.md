@@ -163,6 +163,13 @@ The mod plans again every 10 seconds of game time, and right after you change an
 
 For labels over your farms and machines, hold Alt with [Meitou Alt Overview](https://github.com/sivert-io/meitou-alt-overview).
 
+## Something not working?
+
+- Check that the mod is on in the launcher, and that you started with **Play**.
+- No **Work** button? It needs the Meitou HUD. The **U** key opens the window too.
+- Someone won't do what you tell them? The mod may be giving them jobs. Turn **Managed** off for them.
+- Still stuck? [Open an issue](https://github.com/sivert-io/meitou-work-manager/issues) with your Meitou version and what you see. A screenshot helps a lot.
+
 <details>
 <summary><b>Releasing (for maintainers)</b></summary>
 
