@@ -20,7 +20,7 @@ Puts everyone in your base on the job they're best at, keeps the farms harvested
 
 [h2]How to use it[/h2]
 [h3]1. Open the window[/h3]
-Click [b]Work[/b], just above the command dock in the bottom right.
+Click [b]Work[/b], just above the command dock in the bottom right, or press [b]U[/b].
 [img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_1_work_button.png[/img]
 
 [h3]2. Leave Auto plan on[/h3]
@@ -43,7 +43,9 @@ This row needs [b]Meitou Recruit[/b]. It lists every prisoner and roughly how lo
 
 [h2]Good to know[/h2]
 [list]
-[*]The mod replaces a managed person's job list. Turn Managed off for anyone who should keep their own jobs.
+[*]The mod replaces a managed person's job list. They get their own jobs back when you turn Managed off.
+[*]Before you remove the mod, turn Managing off and save, so everyone has their own jobs back.
+[*]A squad out travelling keeps its own jobs.
 [*]Your medic needs a first aid kit on them.
 [*]It plans again every 10 seconds, and right away when you change something.
 [*]Settings are saved with your game.

@@ -89,7 +89,7 @@ sealed class WorkUi(ModContext context) : IUiExtension
         _wrkUp = registration.RegisterAction("wrkup", _ => SetRule(r => r with { Workers = Math.Min(r.MaxWorkers, r.Workers + 1) }));
         _manage = registration.RegisterAction("manage", a => Manage(a.Argument));
 
-        // Under the character's stats: what the work manager has them doing, and a button that opens the window. The jobs list is left as it is
+        // Under the character's stats: what the work manager has them doing, and a button that opens the window.
         registration.AddCharacterPanelLines(PanelLines);
         registration.Contribute(UiSlots.Overlay, Build);
     }
@@ -100,7 +100,7 @@ sealed class WorkUi(ModContext context) : IUiExtension
         return
         [
             new UiCharacterLine("Work", person.Doing, Tooltip: person.Managed
-                ? "Chosen by the work manager. Their other jobs stay on their list"
+                ? "Chosen by the work manager. They get their own jobs back when you turn Managed off"
                 : "The work manager leaves this person's jobs alone"),
         ];
     }
@@ -209,7 +209,7 @@ sealed class WorkUi(ModContext context) : IUiExtension
         bar.Children.Add(Toggle("supply", view.Supply ? "Topped up: on" : "Topped up: off", view.Supply, bw,
             "On: a farm out of water or a machine with an empty input that nobody works gets someone to fill it first"));
         bar.Children.Add(Toggle("enabled", view.Enabled ? "Managing: on" : "Managing: off", view.Enabled, bw,
-            "Off: the work manager leaves everyone's jobs alone"));
+            "Off: everyone gets their own jobs back"));
         bar.Children.Add(Toggle("train", view.AutoTrain ? "Auto-train: on" : "Auto-train: off", view.AutoTrain, bw,
             "People with nothing to do train on your dummies until they reach each dummy's cap"));
         bar.Children.Add(Toggle("xp", view.WeaponXp ? "Weapon XP: on" : "Weapon XP: off", view.WeaponXp, bw,
@@ -338,7 +338,7 @@ sealed class WorkUi(ModContext context) : IUiExtension
                 Placement = new UiPlacement(rowW * 0.20f - 8, 24), Style = _small, Tint = p.Managed ? ChosenTint : null,
                 Text = p.Managed ? "Managed" : "Off",
                 Action = _manage, Argument = p.Id.ToString(CultureInfo.InvariantCulture),
-                Tooltip = p.Managed ? "Click to leave this person's jobs alone" : "Click to let the work manager give this person jobs",
+                Tooltip = p.Managed ? "Click to give this person their own jobs back" : "Click to let the work manager give this person jobs",
             });
             scroll.Children.Add(row);
         }

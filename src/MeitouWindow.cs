@@ -47,7 +47,7 @@ static class MeitouWindow
             + "to their own work");
         x += bw + gap;
         Switch(c, ui, "enabled", view.Enabled ? "Managing: on" : "Managing: off", view.Enabled, new UiRect(x + (bw + gap), y, bw, barH),
-            "Off: the work manager leaves everyone's jobs alone");
+            "Off: everyone gets their own jobs back");
         Switch(c, ui, "train", view.AutoTrain ? "Auto-train: on" : "Auto-train: off", view.AutoTrain, new UiRect(x + 2 * (bw + gap), y, bw, barH),
             "People with nothing to do train on your dummies until they reach each dummy's cap");
         Switch(c, ui, "xp", view.WeaponXp ? "Weapon XP: on" : "Weapon XP: off", view.WeaponXp, new UiRect(x + 3 * (bw + gap), y, bw, barH),
@@ -349,7 +349,7 @@ static class MeitouWindow
             c.Text(Cut(p.Name, (w - bw) * 0.45f - 6 * s, s), x, y + 5 * s, 12, t.Main);
             c.Text(Cut(Jailers.Has(p.Id) ? "Jailer, " + p.Doing : p.Doing, (w - bw) * 0.55f - 6 * s, s), x + (w - bw) * 0.45f, y + 5 * s, 12, t.GreyedBright);
             if (c.StanceToggle("man" + i, new UiRect(x + w - bw, y, bw, rowH), p.Managed ? "Managed" : "Off", p.Managed,
-                tooltip: p.Managed ? "Click to leave this person's jobs alone" : "Click to let the work manager give this person jobs"))
+                tooltip: p.Managed ? "Click to give this person their own jobs back" : "Click to let the work manager give this person jobs"))
                 ui.Manage(p.Id.ToString(CultureInfo.InvariantCulture));
         }
         c.EndScrollWell();

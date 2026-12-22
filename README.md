@@ -151,10 +151,13 @@ The mod plans again every 10 seconds of game time, and right after you change an
 
 ## Good to know
 
-- The mod **replaces** a managed person's job list. Jobs you gave them yourself, like building or guarding, are gone. Turn Managed off for anyone who should keep theirs.
+- The mod **replaces** a managed person's job list. It remembers the jobs they had before, like building or guarding, and gives them back when you turn Managed off for them, or Managing off for everyone.
+- Before you remove the mod, turn **Managing** off and save, so everyone has their own jobs back.
+- People far from all your stations are left alone, so a squad out travelling keeps its own jobs. So does everyone until you have a base.
+- Someone who's knocked out gives up their station, and the medic job, until they're back up.
 - Only finished stations you own count. Natural resource nodes don't.
 - A harvest goes into the farm's own small store. When it's full, someone has to carry it to storage before the harvest can go on. That walk is how the game works.
-- J is the game's Rescue key, so the mod has no default key. Bind one to "Open the work manager" in the controls if you want.
+- **U** opens the window too. You can change the key in the controls, under "Open the work manager".
 - Settings are saved with your game.
 - Each plan writes `debug.txt` in the mod's folder: every station's rule and workers, and every person's skills, station, current activity and job list.
 
