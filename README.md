@@ -58,6 +58,10 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 ![The Managed switches](images/wm_3_managed.png)
 
+**5. Got prisoners? Click Jailers** at the top of the station list. It needs [Meitou Recruit](https://github.com/sivert-io/meitou-recruit). You see every prisoner and roughly how long they have left, and pick who may join without asking you.
+
+![The Jailers page](images/wm_5_jailers.png)
+
 Check the **Work** line under any character's stats to see what they've been given.
 
 The mod plans again every 10 seconds of game time, and right after you change anything, paused or not.
@@ -167,3 +171,15 @@ For labels over your farms and machines, hold Alt with [Meitou Alt Overview](htt
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md). Free to use, share and change for anything noncommercial. Commercial use isn't allowed.
+
+## My other mods
+
+Each mod works on its own. They do a bit more together. [Get all three in one collection.](https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187)
+
+[![Meitou Recruit](https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/banner.jpg)](https://github.com/sivert-io/meitou-recruit)
+
+**[Meitou Recruit](https://github.com/sivert-io/meitou-recruit)**: Pay people to join, or turn your prisoners into recruits. Adds the Jailers page to this window.
+
+[![Meitou Alt Overview](https://raw.githubusercontent.com/sivert-io/meitou-alt-overview/main/images/banner.jpg)](https://github.com/sivert-io/meitou-alt-overview)
+
+**[Meitou Alt Overview](https://github.com/sivert-io/meitou-alt-overview)**: Hold Alt to see what every farm and machine is doing.
