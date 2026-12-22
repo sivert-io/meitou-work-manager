@@ -110,6 +110,7 @@ public sealed record WorkView(bool Enabled, bool AutoTrain, bool WeaponXp, bool 
     public static readonly WorkView Empty = new(true, true, true, true, true, [], []);
 
     public IReadOnlyList<Category> Categories { get; init; } = WorkManager.Categories.Default;
+    public bool Roles { get; init; } = true;
 }
 
 // One edit from the window. Kind picks which fields count
@@ -119,7 +120,7 @@ public enum EditKind : byte
     SetRule,    // Site: rule A, threshold B, workers C (turns the auto plan off)
     SetManaged, // Person: A != 0
     SetCategories, // A: the priority order, packed (Categories.Pack)
-    SetFlags,   // A bit 0 enabled, bit 1 auto-train, bit 2 weapon XP, bit 3 auto plan, bit 4 keep topped up
+    SetFlags,   // A bit 0 enabled, bit 1 auto-train, bit 2 weapon XP, bit 3 auto plan, bit 4 keep topped up, bit 5 medic and hauler
 }
 
 public sealed record WorkEdit(EditKind Kind, string Site, int A, int B, int C, ulong Person) : SimCommand, IPausedCommand;

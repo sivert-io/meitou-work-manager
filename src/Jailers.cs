@@ -16,4 +16,13 @@ static class Jailers
 
     public static int Mode => Shared<Func<int>>("mode.get")?.Invoke() ?? Off;
     public static void SetMode(int mode) => Shared<Action<int>>("mode.set")?.Invoke(mode);
+
+    // The prisoners in the player's cages. HoursLeft: about how long until they're ready to join, 0 when they are, -1 when they get no closer
+    public static IReadOnlyList<(CharacterId Who, string Name, int Mode, bool Approved, bool Out, float Hunger, float Loyalty, float Despair, float HoursLeft)> Prisoners =>
+        Shared<Func<IReadOnlyList<(CharacterId, string, int, bool, bool, float, float, float, float)>>>("prisoners.get")?.Invoke() ?? [];
+
+    // Whether a prisoner who is ready waits for the player's yes
+    public static bool Asks => Shared<Func<bool>>("asks")?.Invoke() ?? false;
+    public static void SetMode(CharacterId prisoner, int mode) => Shared<Action<CharacterId, int>>("prisoner.mode.set")?.Invoke(prisoner, mode);
+    public static void Approve(CharacterId prisoner, bool on) => Shared<Action<CharacterId, bool>>("prisoner.approve.set")?.Invoke(prisoner, on);
 }

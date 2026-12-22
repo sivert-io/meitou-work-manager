@@ -11,6 +11,7 @@ Puts everyone in your base on the job they're best at, keeps the farms harvested
 [*][b]Food first.[/b] Farms, stoves and the silo get workers before mines and benches. One click switches to Battle ready or Technology instead.
 [*][b]Harvest crews.[/b] A ripe farm pulls in up to 3 people, best farmers first.
 [*][b]Nothing runs dry.[/b] A farm out of water or a machine out of input gets someone to fill it.
+[*][b]A medic and a hauler.[/b] Your best medic also treats and rescues people, and one person in a base of six or more hauls to storage.
 [*][b]Training.[/b] Idle people train on your dummies until they hit the dummy's cap. Melee dummies can also raise weapon skill.
 [*][b]Your call when you want it.[/b] Reorder stations, set who works where, or take anyone off the plan.
 [/list]
@@ -31,16 +32,17 @@ Food first is the default. Battle ready puts weapons, armour and training first.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_4_focus.png[/img]
 
 [h3]4. Keep some people for yourself[/h3]
-Turn [b]Managed[/b] off for anyone you want to run by hand, like a medic or a hauler.
+Turn [b]Managed[/b] off for anyone you want to run by hand, like a guard.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_3_managed.png[/img]
 
 [hr][/hr]
 
 [h2]Good to know[/h2]
 [list]
-[*]The mod replaces a managed person's job list. Keep your medic and hauler unmanaged.
+[*]The mod replaces a managed person's job list. Turn Managed off for anyone who should keep their own jobs.
+[*]Your medic needs a first aid kit on them.
 [*]It plans again every 10 seconds, and right away when you change something.
-[*]Got [b]Meitou Recruit[/b] too? A Jailers row shows up at the top of the station list, for who looks after your prisoners and how.
+[*]Got [b]Meitou Recruit[/b] too? A Jailers row shows up at the top of the station list, with every prisoner, how close they are to joining, and who looks after them.
 [*]Settings are saved with your game.
 [*]The first time, start the game with Play, not Continue. Continue loads the mods your save was made with.
 [/list]

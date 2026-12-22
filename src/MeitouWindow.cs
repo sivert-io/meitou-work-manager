@@ -37,12 +37,12 @@ static class MeitouWindow
         float s = c.Scale, pad = 10 * s, gap = 8 * s;
         var t = c.Tokens;
 
-        // Toolbar: four switches
-        float barH = 28 * s, bw = (r.Width - 2 * pad - 4 * gap) / 5, x = r.X + pad, y = r.Y + pad * 0.5f;
+        // Toolbar: six switches
+        float barH = 28 * s, bw = (r.Width - 2 * pad - 5 * gap) / 6, x = r.X + pad, y = r.Y + pad * 0.5f;
         Switch(c, ui, "plan", view.AutoPlan ? "Auto plan: on" : "Auto plan: off", view.AutoPlan, new UiRect(x, y, bw, barH),
             "On: the work manager orders the stations and sets their rules and workers itself, from your stations and people. "
             + "Moving a station or changing its rule turns this off");
-        Switch(c, ui, "supply", view.Supply ? "Keep topped up: on" : "Keep topped up: off", view.Supply, new UiRect(x + (bw + gap), y, bw, barH),
+        Switch(c, ui, "supply", view.Supply ? "Topped up: on" : "Topped up: off", view.Supply, new UiRect(x + (bw + gap), y, bw, barH),
             "On: a farm out of water or a machine with an empty input that nobody works gets someone to fill it first, before they go back "
             + "to their own work");
         x += bw + gap;
@@ -53,11 +53,14 @@ static class MeitouWindow
         Switch(c, ui, "xp", view.WeaponXp ? "Weapon XP: on" : "Weapon XP: off", view.WeaponXp, new UiRect(x + 3 * (bw + gap), y, bw, barH),
             "At a melee attack dummy, the weapon you hold also gains skill, up to the dummy's cap");
 
+        Switch(c, ui, "roles", view.Roles ? "Medic, hauler: on" : "Medic, hauler: off", view.Roles, new UiRect(x + 4 * (bw + gap), y, bw, barH),
+            "On: your best medic also treats and rescues people, and in a base of six or more one person hauls to storage. The medic has to carry a first aid kit");
+
         float top = Priorities(c, ui, view, r.X + pad, y + barH + gap, r.Width - 2 * pad), bottom = r.Y + r.Height - pad;
         float leftW = (r.Width - 2 * pad - gap) * 0.52f, rightX = r.X + pad + leftW + gap, rightW = r.X + r.Width - pad - rightX;
         Stations(c, ui, view, new UiRect(r.X + pad, top, leftW, bottom - top), t);
 
-        float detailH = (bottom - top) * 0.55f;
+        float detailH = (bottom - top) * (ui.Selected == JailersRow && Jailers.Available ? 0.72f : 0.55f);   // the prisoners need the room
         Detail(c, ui, view, new UiRect(rightX, top, rightW, detailH), t);
         People(c, ui, view, new UiRect(rightX, top + detailH + gap, rightW, bottom - top - detailH - gap), t);
     }
@@ -242,14 +245,14 @@ static class MeitouWindow
 
     static readonly (int Mode, string Name, string Text, string Tooltip)[] JailerModes =
     [
-        (Jailers.Break, "Break", "Kept hungry, but alive, until they give in.",
-            "Just enough food to stay alive, so their despair grows. Wounds still get treated"),
+        (Jailers.Break, "Break", "Kept hungry, but awake, until they give in.",
+            "Just enough food to stay awake, so they keep starving and their despair grows. Wounds still get treated"),
         (Jailers.WinOver, "Win over", "Fed the best food you have. Better food, more loyalty.",
             "Hungry prisoners get the best food in storage and wounds get treated, so their loyalty grows"),
         (Jailers.Off, "Off", "Jailers leave your prisoners alone. They can starve.", "Nobody feeds, treats or recruits prisoners"),
     ];
 
-    // How prisoners are handled, then who does it; the changes go to the Recruit mod
+    // How prisoners are handled, then each prisoner and who looks after them; the changes go to the Recruit mod
     static void JailerDetail(IMeitouCanvas c, WorkView view, UiRect r, UiTokens t)
     {
         float s = c.Scale, pad = 10 * s, rowH = 24 * s, gap = 3 * s, x = r.X + pad, w = r.Width - 2 * pad, y = r.Y + pad;
@@ -268,19 +271,62 @@ static class MeitouWindow
         y += 32 * s;
         c.Text(JailerModes.First(m => m.Mode == mode).Text, x, y, 12, t.GreyedBright);
         y += 22 * s;
-        c.Text(view.People.Any(p => Jailers.Has(p.Id)) ? "Who does it" : "Who does it: whoever is closest", x, y, 11, t.BrassLight, true);
-        y += 18 * s;
 
+        // One scroll well: the prisoners, then who looks after them
+        var prisoners = Jailers.Prisoners;
+        bool asks = Jailers.Asks;
+        float head = 20 * s, cellH = 44 * s;
         var well = new UiRect(r.X, y, r.Width, r.Y + r.Height - y);
-        float content = view.People.Count * (rowH + gap) + gap, offset = c.BeginScrollWell("jailer-people", well, content);
-        float bw = 86 * s, right = well.X + well.Width - 18 * s;
+        float content = 2 * head + 3 * gap + Math.Max(1, prisoners.Count) * (cellH + gap) + view.People.Count * (rowH + gap);
+        float offset = c.BeginScrollWell("jailer-people", well, content);
+        float left = well.X + 8 * s, right = well.X + well.Width - 18 * s;
         y = well.Y + gap - offset;
+        bool Shows(float height) => y >= well.Y && y + height <= well.Y + well.Height;   // the game's buttons ignore the well's clip, so only whole rows
+
+        if (Shows(head)) c.Text("In your cages", left, y + 2 * s, 11, t.BrassLight, true);
+        y += head;
+        if (prisoners.Count == 0)
+        {
+            if (Shows(rowH)) c.Text("Nobody yet", left, y + 4 * s, 12, t.GreyedBright);
+            y += cellH + gap;
+        }
+        for (int i = 0; i < prisoners.Count; i++, y += cellH + gap)
+        {
+            if (!Shows(cellH)) continue;
+            var p = prisoners[i];
+            bool ready = p.HoursLeft == 0;
+            float joinW = 84 * s, winW = 70 * s, breakW = 52 * s, g = 3 * s, at = right - joinW;
+            if (ready && !p.Approved)
+            {
+                if (c.Button("join" + i, new UiRect(at, y, joinW, rowH), "Recruit", selected: true, tooltip: $"{p.Name} is ready. Click and they join your squad"))
+                    Jailers.Approve(p.Who, true);
+            }
+            else if (asks && c.StanceToggle("join" + i, new UiRect(at, y, joinW, rowH), p.Approved ? "Auto join" : "Ask me", p.Approved,
+                tooltip: p.Approved ? "They join by themselves as soon as they're ready. Click to be asked first"
+                    : "You're told when they're ready, and you decide. Click to let them join by themselves"))
+                Jailers.Approve(p.Who, !p.Approved);
+            at -= winW + g;
+            if (c.Button("jwin" + i, new UiRect(at, y, winW, rowH), "Win over", selected: p.Mode == Jailers.WinOver, tooltip: "Win over just this prisoner") && p.Mode != Jailers.WinOver)
+                Jailers.SetMode(p.Who, Jailers.WinOver);
+            at -= breakW + g;
+            if (c.Button("jbrk" + i, new UiRect(at, y, breakW, rowH), "Break", selected: p.Mode == Jailers.Break, tooltip: "Break just this prisoner") && p.Mode != Jailers.Break)
+                Jailers.SetMode(p.Who, Jailers.Break);
+
+            c.Text(Cut(p.Name, at - left - 6 * s, s), left, y + 5 * s, 12, t.Main);
+            string when = ready ? "ready to join" : p.HoursLeft < 0 ? "getting no closer" : p.HoursLeft < 1 ? "under an hour left"
+                : p.HoursLeft < 48 ? $"about {p.HoursLeft:0} h left" : $"about {p.HoursLeft / 24:0} days left";
+            c.Text($"{(p.Out ? "Passed out.  " : "")}Hunger {p.Hunger * 100:0}   Loyalty {p.Loyalty:0}%   Despair {p.Despair:0}%   {when}", left, y + rowH + 3 * s, 11, t.GreyedBright);
+        }
+
+        if (Shows(head)) c.Text(view.People.Any(p => Jailers.Has(p.Id)) ? "Who looks after them" : "Who looks after them: whoever is least busy", left, y + 2 * s, 11, t.BrassLight, true);
+        y += head;
+        float bw = 86 * s;
         for (int i = 0; i < view.People.Count; i++, y += rowH + gap)
         {
-            if (y < well.Y || y + rowH > well.Y + well.Height) continue;   // the game's buttons ignore the well's clip, so only whole rows
+            if (!Shows(rowH)) continue;
             var p = view.People[i];
             bool on = Jailers.Has(p.Id);
-            c.Text(p.Name, well.X + 8 * s, y + 5 * s, 12, t.Main);
+            c.Text(Cut(p.Name, right - bw - left - 6 * s, s), left, y + 5 * s, 12, t.Main);
             if (c.StanceToggle("jail" + i, new UiRect(right - bw, y, bw, rowH), on ? "Jailer" : "Off", on,
                 tooltip: on ? "Click to take the job away" : "Click to make them a jailer. They keep their other work and see to prisoners first"))
                 Jailers.Set(p.Character, !on);
@@ -300,8 +346,8 @@ static class MeitouWindow
         {
             if (y < well.Y || y + rowH > well.Y + well.Height) continue;   // the game's buttons ignore the well's clip, so only whole rows
             var p = view.People[i];
-            c.Text(p.Name, x, y + 5 * s, 12, t.Main);
-            c.Text(Jailers.Has(p.Id) ? p.Doing + ", jailer" : p.Doing, x + (w - bw) * 0.45f, y + 5 * s, 12, t.GreyedBright);
+            c.Text(Cut(p.Name, (w - bw) * 0.45f - 6 * s, s), x, y + 5 * s, 12, t.Main);
+            c.Text(Cut(Jailers.Has(p.Id) ? "Jailer, " + p.Doing : p.Doing, (w - bw) * 0.55f - 6 * s, s), x + (w - bw) * 0.45f, y + 5 * s, 12, t.GreyedBright);
             if (c.StanceToggle("man" + i, new UiRect(x + w - bw, y, bw, rowH), p.Managed ? "Managed" : "Off", p.Managed,
                 tooltip: p.Managed ? "Click to leave this person's jobs alone" : "Click to let the work manager give this person jobs"))
                 ui.Manage(p.Id.ToString(CultureInfo.InvariantCulture));
@@ -322,6 +368,12 @@ static class MeitouWindow
 
     // A rough text width for right-aligning (the canvas gives no measure); 12 px text is about 6.2 px a character
     static float Measure(string text, float scale) => text.Length * 6.2f * scale;
+
+    static string Cut(string text, float width, float scale)
+    {
+        int most = Math.Max(4, (int)(width / (6.2f * scale)));
+        return text.Length <= most ? text : text[..(most - 3)].TrimEnd(' ', ',') + "...";
+    }
 
     static string RuleButton(StationRule rule) => rule switch
     {

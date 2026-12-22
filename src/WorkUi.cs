@@ -132,8 +132,8 @@ sealed class WorkUi(ModContext context) : IUiExtension
     {
         var v = WorkSystem.Published;
         bool enabled = v.Enabled ^ (which == "enabled"), train = v.AutoTrain ^ (which == "train"), xp = v.WeaponXp ^ (which == "xp"),
-            plan = v.AutoPlan ^ (which == "plan"), supply = v.Supply ^ (which == "supply");
-        Send(EditKind.SetFlags, a: (enabled ? 1 : 0) | (train ? 2 : 0) | (xp ? 4 : 0) | (plan ? 8 : 0) | (supply ? 16 : 0));
+            plan = v.AutoPlan ^ (which == "plan"), supply = v.Supply ^ (which == "supply"), roles = v.Roles ^ (which == "roles");
+        Send(EditKind.SetFlags, a: (enabled ? 1 : 0) | (train ? 2 : 0) | (xp ? 4 : 0) | (plan ? 8 : 0) | (supply ? 16 : 0) | (roles ? 32 : 0));
     }
 
     internal void Move(string site, int by)
@@ -202,7 +202,7 @@ sealed class WorkUi(ModContext context) : IUiExtension
     UiNode Toolbar(WorkView view, float width)
     {
         var bar = new UiNode("toolbar") { Placement = new UiPlacement(width, ToolH), Flow = UiFlow.Row, Gap = Gap };
-        float bw = (width - 4 * Gap) / 5;
+        float bw = (width - 5 * Gap) / 6;
         bar.Children.Add(Toggle("plan", view.AutoPlan ? "Auto plan: on" : "Auto plan: off", view.AutoPlan, bw,
             "On: the work manager orders the stations and sets their rules and workers itself, from your stations and people. "
             + "Moving a station or changing its rule turns this off"));
@@ -214,6 +214,8 @@ sealed class WorkUi(ModContext context) : IUiExtension
             "People with nothing to do train on your dummies until they reach each dummy's cap"));
         bar.Children.Add(Toggle("xp", view.WeaponXp ? "Weapon XP: on" : "Weapon XP: off", view.WeaponXp, bw,
             "At a melee attack dummy, the weapon you hold also gains skill, up to the dummy's cap"));
+        bar.Children.Add(Toggle("roles", view.Roles ? "Medic, hauler: on" : "Medic, hauler: off", view.Roles, bw,
+            "Your best medic also treats and rescues people, and in a base of six or more one person hauls to storage"));
         return bar;
     }
 

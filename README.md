@@ -54,7 +54,7 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 ![The Focus buttons](images/wm_4_focus.png)
 
-**4. Turn Managed off** for anyone you want to run by hand, like a hauler or a medic. The list is in the bottom right of the window.
+**4. Turn Managed off** for anyone you want to run by hand, like a guard. The list is in the bottom right of the window.
 
 ![The Managed switches](images/wm_3_managed.png)
 
@@ -72,6 +72,8 @@ The mod plans again every 10 seconds of game time, and right after you change an
 
 **Keeps machines and farms topped up.** A farm out of water, or a machine with an empty input that nobody works, gets someone to fill it. They go back to their own work after.
 
+**Keeps a medic and a hauler.** Your best medic also treats, splints and rescues people, and goes back to their own work after. They need a first aid kit on them. With six or more managed people, the one your benches need least does nothing but carry things to storage.
+
 **Trains idle people.** Anyone with nothing to do trains on your dummies until they reach the dummy's cap. With **Weapon XP** on, a melee attack dummy also raises the skill of the weapon they're holding, at half the dummy's rate.
 
 **Says "Inventory full".** When someone stops harvesting because the farm's store is full and walks off to carry the crop away, the words float over their head.
@@ -83,10 +85,11 @@ The mod plans again every 10 seconds of game time, and right after you change an
 | Switch | What it does |
 |---|---|
 | Auto plan | The mod orders the stations and sets their rules and worker counts. On by default. |
-| Keep topped up | Empty farms and machines get filled first. On by default. |
+| Topped up | Empty farms and machines get filled first. On by default. |
 | Managing | Turns the whole mod on or off. |
 | Auto-train | Idle people train on your dummies. |
 | Weapon XP | Melee attack dummies also raise weapon skill. |
+| Medic, hauler | Keeps one medic, and one hauler in a base of six or more. On by default. |
 
 **Focus** sets the priority order in one click.
 
@@ -120,9 +123,9 @@ The mod plans again every 10 seconds of game time, and right after you change an
 | Lowest skill | Trainees |
 | Off | Nobody |
 
-**People**, bottom right, shows what each person is doing.
+**People**, bottom right, shows what each person is doing, and who the medic and the hauler are. Turn **Managed** off for one of them and someone else takes over.
 
-**Jailers** is the first row in the station list when you also have [Meitou Recruit](https://github.com/sivert-io/meitou-recruit). Pick whether they break your prisoners or win them over, and who does it. Jailers keep their other work and see to prisoners first.
+**Jailers** is the first row in the station list when you also have [Meitou Recruit](https://github.com/sivert-io/meitou-recruit). Pick whether they break your prisoners or win them over, and who does it. Each prisoner is listed with their Hunger, Loyalty, Despair and a rough guess of the time left, and you can break, win over or recruit them one by one. Jailers keep their other work and see to prisoners first.
 
 <details>
 <summary><b>How it decides, step by step</b></summary>
@@ -131,18 +134,20 @@ The mod plans again every 10 seconds of game time, and right after you change an
 2. Stations then take people in priority order. Each kind of station gets one worker before a second one does, so eight cactus farms can't take everyone before the mine gets a person.
 3. Crafting and research benches only take someone with skill 15 or more. If nobody free is that good, the bench stays empty.
 4. Each managed person gets a job list, in this order:
+   - first aid and rescue, if they're the medic
    - a ripe farm to harvest or an empty machine to fill, if they were picked for one
    - their own station
    - 4 backups from the top priority categories, spread so different people cover different farms
    - 3 backups that use what they're best at
    - training dummies they can still learn from
-5. The game's own job system works down the list. When their station has nothing to do, like a crop that's still growing, they move to the next job.
+5. The hauler gets a hauling job for every storage you own, the ones for food first.
+6. The game's own job system works down the list. When their station has nothing to do, like a crop that's still growing, they move to the next job.
 
 </details>
 
 ## Good to know
 
-- The mod **replaces** a managed person's job list. Their hauling, medic, rescue and building jobs are gone. Keep a hauler and a medic unmanaged.
+- The mod **replaces** a managed person's job list. Jobs you gave them yourself, like building or guarding, are gone. Turn Managed off for anyone who should keep theirs.
 - Only finished stations you own count. Natural resource nodes don't.
 - A harvest goes into the farm's own small store. When it's full, someone has to carry it to storage before the harvest can go on. That walk is how the game works.
 - J is the game's Rescue key, so the mod has no default key. Bind one to "Open the work manager" in the controls if you want.
