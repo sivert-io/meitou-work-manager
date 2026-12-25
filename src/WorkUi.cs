@@ -379,7 +379,7 @@ sealed class WorkUi(ModContext context) : IUiExtension
     static string RuleTooltip(StationRule rule) => rule switch
     {
         StationRule.Best => "The free person with the highest skill for this station",
-        StationRule.Anyone => "Whoever the skilled stations further down need least",
+        StationRule.Anyone => "Whoever is good at it and isn't needed more further down",
         StationRule.AtLeast => "Only people at or above the threshold, best first",
         StationRule.Below => "Only people under the threshold, best first (trainees, dummies)",
         StationRule.Lowest => "The free person with the lowest skill (to train them up)",

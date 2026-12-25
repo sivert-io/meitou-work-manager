@@ -5,6 +5,7 @@ using Meitou.Data.Gameplay.Construction;
 using Meitou.Data.Save;
 using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Player;
 using Meitou.Simulation.Combat;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Production;
@@ -47,6 +48,8 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
     // whole manager off, or away from the base). Null: taken over by a version that didn't keep it, so their list stays as it is
     readonly Dictionary<ulong, List<OwnJob>?> _own = [];
     bool _oldSave;      // the save is from before own jobs were kept
+    readonly HashSet<ulong> _wiped = [];    // from a save where medic jobs the player gave someone weren't kept: the ones in _own are missing from their list
+    readonly HashSet<ulong> _given = [];    // whose medic jobs came from the medic role, by lasting id, to tell them from the player's own
 
     // Follows: the lasting id of the character a bodyguard job is on, 0 for none
     readonly record struct OwnJob(TaskType Type, string? Site, Hand Saved, ulong Follows);
@@ -68,6 +71,8 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
     sealed record Person(int Slot, CharacterId Id, CharacterCold Cold, ulong Lasting, Vector3 Position)
     {
         public bool Down => Cold.Medical is { Incapacitated: true };
+        // Jobs switched off, with a left or a right click: the player wants them for something else, so they get no work until it's on again
+        public bool Off => (Cold.Orders & CharacterOrders.Jobs) == 0;
         public bool Near(Station s) => Vector3.DistanceSquared(Position, s.Position) < WorkRange * WorkRange;
         public float Skill(int stat) => stat > 0 && Cold.Stats is { } s ? s.Stored((StatsEnumerated)stat) : 0;
     }
@@ -144,7 +149,7 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
         // Whoever is far from every station (a squad out travelling, or no base yet) keeps their own jobs. Someone knocked out keeps their list,
         // but others take their station and their role until they're up
         var near = managed.Where(p => stations.Exists(p.Near)).ToList();
-        var people = near.Where(p => !p.Down).ToList();
+        var people = near.Where(p => !p.Down && !p.Off).ToList();
         var stores = _roles ? Stores(world, stations) : [];
         PickRoles(people, stations, stores);
         var workers = people.Where(p => p.Lasting != _hauler).ToList();
@@ -166,7 +171,10 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
             {
                 var (work, train) = Jobs(person, stations);
                 TakeOver(world, person);
-                Write(person.Cold, person.Lasting == _medic ? MedicJobs : person.Lasting == _hauler ? stores : [], work, train);
+                var medical = OwnMedical(person);
+                if (person.Lasting == _medic) _given.Add(person.Lasting);
+                else _given.Remove(person.Lasting);
+                Write(person.Cold, person.Lasting == _medic ? MedicJobs : [.. medical, .. person.Lasting == _hauler ? stores : []], work, train);
             }
         }
 
@@ -180,8 +188,25 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
             new OwnJob(j.Type, j.Site, j.Saved, j.Character.IsNone ? 0 : world.LastingIds.GetOrGive(j.Character).Value))];
     }
 
+    // The medic jobs the player gave this person, before or after the work manager took over. They always stay, first in the list. What they add
+    // or remove goes into _own too, so it's right when they get their own list back
+    List<(TaskType Row, string? Site)> OwnMedical(Person person)
+    {
+        static bool Medical(TaskType type) => MedicJobs.Exists(m => m.Row == type);
+        bool given = _given.Contains(person.Lasting);
+        var now = given ? [] : person.Cold.Jobs.Where(j => Medical(j.Type)).ToList();
+        if (_own[person.Lasting] is not { } own) return [.. now.Select(j => (j.Type, (string?)null))];
+        if (!_wiped.Remove(person.Lasting) && !given)
+        {
+            own.RemoveAll(j => Medical(j.Type) && !now.Exists(n => n.Type == j.Type));
+            own.InsertRange(0, now.Where(n => !own.Exists(j => j.Type == n.Type)).Select(n => new OwnJob(n.Type, n.Site, n.Saved, 0)));
+        }
+        return [.. own.Where(j => Medical(j.Type)).Select(j => (j.Type, (string?)null))];
+    }
+
     void GiveBack(World world, Person person)
     {
+        _given.Remove(person.Lasting);
         if (!_own.Remove(person.Lasting, out var jobs) || jobs is null) return;
         SetJobs(person.Cold, [.. jobs.Select(j => new PermaJob(j.Type, j.Site, j.Saved)
             { Character = j.Follows == 0 ? CharacterId.None : world.LastingIds.Find(new LastingId(j.Follows)) })]);
@@ -384,12 +409,17 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
             int want = Math.Min(station.Config.Workers, station.Max) - station.Assigned.Count;
             if (station.Config.Rule == StationRule.Off || want <= 0) continue;
 
-            var later = stations.Skip(i + 1).Where(s => !s.Dummy && s.Config.Rule is StationRule.Best or StationRule.AtLeast).ToList();
+            var later = stations.Skip(i + 1).Where(s => !s.Dummy && s.Data.Stat != station.Data.Stat && s.Data.Stat != (int)StatsEnumerated.Labouring
+                && (s.Config.Rule is StationRule.Best or StationRule.AtLeast || s.Config.Rule == StationRule.Anyone && s.Config.Workers > 0)).ToList();
             var picked = Ranked(station, free, later).Take(want).ToList();
             station.Assigned.AddRange(picked);
             foreach (var p in picked) free.Remove(p);
         }
     }
+
+    // Anyone: whoever is good at this without being needed more elsewhere. Everyone's labouring runs ahead of their other skills and matters less,
+    // so it counts for a quarter. Otherwise a good farmer would go to the mine
+    const float LabourWeight = 0.25f;
 
     static IEnumerable<Person> Ranked(Station station, IEnumerable<Person> candidates, List<Station> later)
     {
@@ -397,7 +427,8 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
         var ok = candidates.Where(p => Fits(station, p));
         return station.Config.Rule switch
         {
-            StationRule.Anyone => ok.OrderBy(p => later.Count == 0 ? 0 : later.Max(s => p.Skill(s.Data.Stat))).ThenBy(p => p.Slot),
+            StationRule.Anyone => ok.OrderByDescending(p => p.Skill(stat) * (stat == (int)StatsEnumerated.Labouring ? LabourWeight : 1)
+                - (later.Count == 0 ? 0 : later.Max(s => p.Skill(s.Data.Stat)))).ThenBy(p => p.Slot),
             StationRule.Lowest => ok.OrderBy(p => p.Skill(stat)).ThenBy(p => p.Slot),
             _ => ok.OrderByDescending(p => p.Skill(stat)).ThenBy(p => p.Slot),
         };
@@ -419,7 +450,7 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
 
     // Keep topped up: a farm out of water or a machine with an empty input that nobody operates gets one managed person to fill it. It goes
     // first in their list; filling is all a growing farm asks, so once it's full the job can't run and they carry on with their own work.
-    // Spread out: at most two per person, people at the least skilled work first
+    // Spread out: at most two per person, whoever their own station misses least first (filling takes no skill)
     void Supply(List<Station> stations, List<Person> people)
     {
         _fills.Clear();
@@ -453,7 +484,7 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
                 .Where(p => count[p.Id] < 2 && p.Near(station))
                 .OrderBy(p => count[p.Id])
                 .ThenBy(p => stations.Find(s => s.Assigned.Contains(p)) is { Config.Rule: StationRule.AtLeast or StationRule.Best } ? 1 : 0)
-                .ThenByDescending(p => p.Skill(station.Data.Stat))
+                .ThenBy(p => stations.Find(s => s.Assigned.Contains(p)) is { } own ? p.Skill(own.Data.Stat) * (own.Data.Stat == (int)StatsEnumerated.Labouring ? LabourWeight : 1) : 0)
                 .ThenBy(p => p.Slot)
                 .FirstOrDefault();
             if (filler is null) continue;
@@ -518,12 +549,14 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
     {
         if (wanted.Select(j => (j.Type, j.Site, j.Character)).SequenceEqual(cold.Jobs.Select(j => (j.Type, j.Site, j.Character)))) return;
 
+        var orders = cold.Orders;
         cold.Jobs.Clear();
         foreach (var job in wanted)
         {
             // Restore keeps the job's own fields and adds no companion; a job it refuses (none should be) is put back as it was
             if (!PermaJobs.Restore(cold, job.Type, job) && !cold.Jobs.Contains(job)) cold.Jobs.Add(job);
         }
+        cold.Orders = orders;   // adding a job switches Jobs on, and that's the player's switch
     }
 
     // "Inventory full" over a player character who stops working a farm because its store is full and goes to carry the crop off, like
@@ -575,6 +608,7 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
             string doing = !isManaged || !_enabled ? "Not managed"
                 : !near.Contains(p) ? "Away from base"
                 : p.Down ? "Knocked out"
+                : p.Off ? "Jobs switched off"
                 : stations.Find(s => s.Assigned.Contains(p)) is { } at ? at.Name
                 : _autoTrain && stations.Exists(s => s.Dummy && s.Config.Rule != StationRule.Off && p.Skill(s.Data.Stat) < s.Cap) ? "Training"
                 : "Free";
@@ -655,7 +689,7 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
     public void Write(Stream stream)
     {
         using var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true);
-        w.Write(6);
+        w.Write(7);
         w.Write(_enabled);
         w.Write(_autoTrain);
         w.Write(_weaponXp);
@@ -692,13 +726,15 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
                 w.Write(j.Follows);
             }
         }
+        w.Write(_given.Count);
+        foreach (ulong id in _given.Order()) w.Write(id);
     }
 
     public void Read(Stream stream)
     {
         using var r = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
         int version = r.ReadInt32();
-        if (version is not (1 or 2 or 3 or 4 or 5 or 6)) return;
+        if (version is not (1 or 2 or 3 or 4 or 5 or 6 or 7)) return;
         _enabled = r.ReadBoolean();
         _autoTrain = r.ReadBoolean();
         _weaponXp = r.ReadBoolean();
@@ -727,6 +763,7 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
         for (int i = 0; i < unmanaged; i++) _unmanaged.Add(r.ReadUInt64());
         _own.Clear();
         _oldSave = version < 6;
+        _given.Clear();
         int owners = version < 6 ? 0 : r.ReadInt32();
         for (int i = 0; i < owners; i++)
         {
@@ -746,5 +783,11 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
                     new Hand(r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32()), r.ReadUInt64()));
             }
         }
+        int given = version < 7 ? 0 : r.ReadInt32();
+        for (int i = 0; i < given; i++) _given.Add(r.ReadUInt64());
+        _wiped.Clear();
+        if (version >= 7) return;
+        _wiped.UnionWith(_own.Keys);
+        if (_medic != 0) _given.Add(_medic);
     }
 }

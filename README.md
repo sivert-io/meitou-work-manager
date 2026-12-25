@@ -8,7 +8,7 @@ Sends everyone in your base to the job they're best at, keeps the farms harveste
 
 | | |
 |---|---|
-| **Tested on** | Meitou 0.39.1 and 0.44.1 |
+| **Tested on** | Meitou 0.39 to 0.45 |
 | **Needs** | The Meitou HUD |
 | **License** | [PolyForm Noncommercial 1.0.0](LICENSE.md) |
 
@@ -54,7 +54,7 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 ![The Focus buttons](images/wm_4_focus.png)
 
-**4. Turn Managed off** for anyone you want to run by hand, like a guard. The list is in the bottom right of the window.
+**4. Turn Managed off** for anyone you want to run by hand, like a guard. For a quick break, switch off their **Jobs** in the command dock instead: they get no work until you switch it on again. The list is in the bottom right of the window.
 
 ![The Managed switches](images/wm_3_managed.png)
 
@@ -75,6 +75,8 @@ The mod plans again every 10 seconds of game time, and right after you change an
 **Sends a crew to ripe farms.** A ripe farm, or one whose store is full, pulls in up to 3 people ahead of anything else. The best farmers go first, since a low roll gives nothing. Specialists stay at their benches.
 
 **Keeps machines and farms topped up.** A farm out of water, or a machine with an empty input that nobody works, gets someone to fill it. They go back to their own work after.
+
+**Leaves your medic jobs alone.** Give anyone a medic job and it stays, first in their list. It works with Jobs switched off too, so your fighters can patch each other up without being sent to work.
 
 **Keeps a medic and a hauler.** Your best medic also treats, splints and rescues people, and goes back to their own work after. They need a first aid kit on them. With six or more managed people, the one your benches need least does nothing but carry things to storage.
 
@@ -121,7 +123,7 @@ The mod plans again every 10 seconds of game time, and right after you change an
 | Rule | Who it takes |
 |---|---|
 | Best skill | The best free person |
-| Anyone | Whoever the skilled stations need least. Good for farms. |
+| Anyone | Whoever is good at it and isn't needed more somewhere else. Good for farms: your best farmer goes first. |
 | Skill at least X | Only people at X or above |
 | Skill below X | Only people under X |
 | Lowest skill | Trainees |
@@ -138,7 +140,7 @@ The mod plans again every 10 seconds of game time, and right after you change an
 2. Stations then take people in priority order. Each kind of station gets one worker before a second one does, so eight cactus farms can't take everyone before the mine gets a person.
 3. Crafting and research benches only take someone with skill 15 or more. If nobody free is that good, the bench stays empty.
 4. Each managed person gets a job list, in this order:
-   - first aid and rescue, if they're the medic
+   - first aid and rescue, if they're the medic or you gave them the job
    - a ripe farm to harvest or an empty machine to fill, if they were picked for one
    - their own station
    - 4 backups from the top priority categories, spread so different people cover different farms
@@ -151,7 +153,7 @@ The mod plans again every 10 seconds of game time, and right after you change an
 
 ## Good to know
 
-- The mod **replaces** a managed person's job list. It remembers the jobs they had before, like building or guarding, and gives them back when you turn Managed off for them, or Managing off for everyone.
+- The mod **replaces** a managed person's job list, except for medic jobs you gave them. It remembers the jobs they had before, like building or guarding, and gives them back when you turn Managed off for them, or Managing off for everyone.
 - Before you remove the mod, turn **Managing** off and save, so everyone has their own jobs back.
 - People far from all your stations are left alone, so a squad out travelling keeps its own jobs. So does everyone until you have a base.
 - Someone who's knocked out gives up their station, and the medic job, until they're back up.

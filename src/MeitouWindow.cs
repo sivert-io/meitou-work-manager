@@ -23,11 +23,12 @@ static class MeitouWindow
     {
         _panelName = "mod:" + context.Id + ":" + Id;
         context.MeitouUi.AddPanel(_panelName, new MeitouPanelOptions("Work manager", Width, Height), (_, canvas, rect) => Draw(ui, canvas, rect));
-        context.MeitouUi.AddUtilityPill("work", 10, (_, canvas, rect) =>
+        ModMenu.Add(context, "work", 10, quick: false, (canvas, rect, menu) =>
         {
             bool open = context.Interface.IsWindowOpen(Id);
-            if (canvas.Button("work-pill", rect, "Work", selected: open, tooltip: "Work manager: rank stations and choose who works where"))
-                ui.Toggle();
+            bool pressed = canvas.Button("work-pill", rect, menu ? "Work manager" : "Work", selected: open, tooltip: "Rank stations and choose who works where");
+            if (pressed) ui.Toggle();
+            return pressed;
         });
     }
 
@@ -388,7 +389,7 @@ static class MeitouWindow
     static string RuleTooltip(StationRule rule) => rule switch
     {
         StationRule.Best => "The free person with the highest skill for this station",
-        StationRule.Anyone => "Whoever the skilled stations further down need least",
+        StationRule.Anyone => "Whoever is good at it and isn't needed more further down",
         StationRule.AtLeast => "Only people at or above the threshold, best first",
         StationRule.Below => "Only people under the threshold, best first (trainees, dummies)",
         StationRule.Lowest => "The free person with the lowest skill (to train them up)",

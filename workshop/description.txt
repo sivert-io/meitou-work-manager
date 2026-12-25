@@ -1,7 +1,7 @@
 [h1]Work Manager[/h1]
 Puts everyone in your base on the job they're best at, keeps the farms harvested and the machines fed, and trains whoever is idle. All from one window.
 
-[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client, with the Meitou HUD. Tested on Meitou 0.39.1 and 0.44.1.
+[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client, with the Meitou HUD. Tested on Meitou 0.39 to 0.45.
 
 [hr][/hr]
 
@@ -23,6 +23,7 @@ Puts everyone in your base on the job they're best at, keeps the farms harvested
 [*][b]Nothing runs dry.[/b] A farm out of water or a machine out of input gets someone to fill it.
 [*][b]A medic and a hauler.[/b] Your best medic also treats and rescues people, and one person in a base of six or more hauls to storage.
 [*][b]Training.[/b] Idle people train on your dummies until they hit the dummy's cap. Melee dummies can also raise weapon skill.
+[*][b]Leaves your medic jobs alone.[/b] Give anyone a medic job and it stays in their list.
 [*][b]Your call when you want it.[/b] Reorder stations, set who works where, or take anyone off the plan.
 [/list]
 
@@ -42,7 +43,7 @@ Food first is the default. Battle ready puts weapons, armour and training first.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_4_focus.png[/img]
 
 [h3]4. Keep some people for yourself[/h3]
-Turn [b]Managed[/b] off for anyone you want to run by hand, like a guard.
+Turn [b]Managed[/b] off for anyone you want to run by hand, like a guard. Or switch off their [b]Jobs[/b] in the command dock, and they get no work until it's on again.
 [img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_3_managed.png[/img]
 
 [h3]5. Got prisoners? Click Jailers[/h3]
@@ -53,7 +54,7 @@ This row needs [b]Meitou Recruit[/b]. It lists every prisoner and roughly how lo
 
 [h2]Good to know[/h2]
 [list]
-[*]The mod replaces a managed person's job list. They get their own jobs back when you turn Managed off.
+[*]The mod replaces a managed person's job list, except for medic jobs you gave them. They get their own jobs back when you turn Managed off.
 [*]Before you remove the mod, turn Managing off and save, so everyone has their own jobs back.
 [*]A squad out travelling keeps its own jobs.
 [*]Your medic needs a first aid kit on them.
