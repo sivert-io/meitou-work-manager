@@ -42,25 +42,25 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 ## How to use it
 
-**1. Open the window.** Click **Work**, just above the command dock in the bottom right.
+**1. Open the window.** Click **Mods**, just above the command dock in the bottom right, then **Work Manager**. If it's the only mod you have there, the button just says **Work**.
 
-![The Work button above the command dock](images/wm_1_work_button.png)
+![Work Manager in the Mods menu](images/wm_1_work_button.jpg)
 
 **2. Leave Auto plan on.** It's the first switch in the top bar. The mod looks at your people, their skills and your stations, and staffs everything for you.
 
-![The Auto plan switch](images/wm_2_auto_plan.png)
+![The Auto plan switch](images/wm_2_auto_plan.jpg)
 
 **3. Pick a Focus** if you want something other than food first: **Battle ready** or **Technology**.
 
-![The Focus buttons](images/wm_4_focus.png)
+![The Focus buttons](images/wm_4_focus.jpg)
 
 **4. Turn Managed off** for anyone you want to run by hand, like a guard. For a quick break, switch off their **Jobs** in the command dock instead: they get no work until you switch it on again. The list is in the bottom right of the window.
 
-![The Managed switches](images/wm_3_managed.png)
+![The Managed switches](images/wm_3_managed.jpg)
 
 **5. Got prisoners? Click Jailers** at the top of the station list. It needs [Meitou Recruit](https://github.com/sivert-io/meitou-recruit). You see every prisoner and roughly how long they have left, and pick who may join without asking you.
 
-![The Jailers page](images/wm_5_jailers.png)
+![The Jailers page](images/wm_5_jailers.jpg)
 
 Check the **Work** line under any character's stats to see what they've been given.
 

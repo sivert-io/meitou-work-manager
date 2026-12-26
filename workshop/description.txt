@@ -31,24 +31,24 @@ Puts everyone in your base on the job they're best at, keeps the farms harvested
 
 [h2]How to use it[/h2]
 [h3]1. Open the window[/h3]
-Click [b]Work[/b], just above the command dock in the bottom right, or press [b]U[/b].
-[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_1_work_button.png[/img]
+Click [b]Mods[/b], just above the command dock in the bottom right, then [b]Work Manager[/b]. If it's the only mod you have there, the button just says [b]Work[/b]. You can also press [b]U[/b].
+[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_1_work_button.jpg[/img]
 
 [h3]2. Leave Auto plan on[/h3]
 It's the first switch in the top bar. The mod looks at your people, their skills and your stations, and staffs everything.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_2_auto_plan.png[/img]
+[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_2_auto_plan.jpg[/img]
 
 [h3]3. Pick a focus[/h3]
 Food first is the default. Battle ready puts weapons, armour and training first. Technology puts research first.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_4_focus.png[/img]
+[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_4_focus.jpg[/img]
 
 [h3]4. Keep some people for yourself[/h3]
 Turn [b]Managed[/b] off for anyone you want to run by hand, like a guard. Or switch off their [b]Jobs[/b] in the command dock, and they get no work until it's on again.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_3_managed.png[/img]
+[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_3_managed.jpg[/img]
 
 [h3]5. Got prisoners? Click Jailers[/h3]
 This row needs [b]Meitou Recruit[/b]. It lists every prisoner and roughly how long they have left. Break them or win them over, and pick who may join without asking you.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_5_jailers.png[/img]
+[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_5_jailers.jpg[/img]
 
 [hr][/hr]
 
