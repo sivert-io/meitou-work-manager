@@ -10,4 +10,4 @@ if ($LASTEXITCODE -ne 0) { Write-Host "Build failed" -ForegroundColor Red; exit 
 $target = Join-Path $KenshiPath "mods\WorkManager"
 New-Item -ItemType Directory -Force $target | Out-Null
 Copy-Item "src\bin\Release\net11.0\WorkManager.dll", "mod\meitou.json", "mod\WorkManager.mod" $target -Force
-Write-Host "Installed to $target. Enable WorkManager in the launcher's mod list, then press Play (not Continue)." -ForegroundColor Green
+Write-Host "Installed to $target. Enable WorkManager in the launcher's mod list, then click Main menu (not Continue)." -ForegroundColor Green
