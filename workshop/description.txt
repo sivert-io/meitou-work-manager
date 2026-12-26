@@ -85,5 +85,6 @@ Each mod works on its own. They do a bit more together. [url=https://steamcommun
 
 [hr][/hr]
 
-Full guide and source: [url=https://github.com/sivert-io/meitou-work-manager]github.com/sivert-io/meitou-work-manager[/url]
+Guide with pictures and clips: [url=https://mods.sivert.io/work-manager]mods.sivert.io/work-manager[/url]
+Source: [url=https://github.com/sivert-io/meitou-work-manager]github.com/sivert-io/meitou-work-manager[/url]
 Unofficial. The Meitou team didn't make it and doesn't endorse it.

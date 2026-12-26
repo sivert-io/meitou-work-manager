@@ -8,6 +8,7 @@ Sends everyone in your base to the job they're best at, keeps the farms harveste
 
 | | |
 |---|---|
+| **Website** | [mods.sivert.io/work-manager](https://mods.sivert.io/work-manager) |
 | **Tested on** | Meitou 0.39 to 0.45 |
 | **Needs** | The Meitou HUD |
 | **License** | [PolyForm Noncommercial 1.0.0](LICENSE.md) |
@@ -186,7 +187,7 @@ For labels over your farms and machines, hold Alt with [Meitou Alt Overview](htt
 
 ## My other mods
 
-Each mod works on its own. They do a bit more together. [Get all three in one collection.](https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187)
+Each mod works on its own. They do a bit more together. [Get all three in one collection.](https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187) Or see them all at [mods.sivert.io](https://mods.sivert.io).
 
 [![Meitou Recruit](https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/banner.jpg)](https://github.com/sivert-io/meitou-recruit)
 
