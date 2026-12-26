@@ -1,7 +1,7 @@
 [h1]Work Manager[/h1]
 Puts everyone in your base on the job they're best at, keeps the farms harvested and the machines fed, and trains whoever is idle. All from one window.
 
-[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client, with the Meitou HUD. Tested on Meitou 0.39 to 0.45, and 0.51.
+[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client, with the Meitou HUD. Tested on Meitou 0.51.0.
 
 [hr][/hr]
 
