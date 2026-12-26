@@ -9,7 +9,7 @@ Sends everyone in your base to the job they're best at, keeps the farms harveste
 | | |
 |---|---|
 | **Website** | [mods.sivert.io/work-manager](https://mods.sivert.io/work-manager) |
-| **Tested on** | Meitou 0.39 to 0.45 |
+| **Tested on** | Meitou 0.39 to 0.45, and 0.51 |
 | **Needs** | The Meitou HUD |
 | **License** | [PolyForm Noncommercial 1.0.0](LICENSE.md) |
 
