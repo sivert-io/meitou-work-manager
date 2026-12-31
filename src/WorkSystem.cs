@@ -22,7 +22,7 @@ namespace WorkManager;
 // backup stations that still have room, then the training dummies they can still learn from. The game's own job system does the work: the
 // first job on the list that can run wins, so a blocked station passes them on to the next. While the auto plan is on (the default) it also
 // picks the station order, rules and worker counts itself; moving a station or changing its rule turns the auto plan off
-sealed class WorkSystem(PopulationSystem? population, string? debugPath) : ITickSystem, IModSaveData, IWorldReady, IPausedCommandHandler
+sealed class WorkSystem(PopulationSystem? population, string? debugPath) : ITickSystem, IModSaveData, IWorldReady, IPausedCommandHandler, ISnapshotSource
 {
     const int SolveEveryTicks = 300;
     const int PriorityBackups = 4, SkillBackups = 3, HarvestCrew = 3;
@@ -103,6 +103,11 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : ITick
         public bool IsAt(Station s) => Cold.OperateSite == s.Config.Site;
         public float Skill(int stat) => stat > 0 && Cold.Stats is { } s ? s.Stored((StatsEnumerated)stat) : 0;
     }
+
+    object? ISnapshotSource.Publish(World world) => Coop<WorkView>.Send(Published);
+
+    // On a player's side of a shared game
+    internal static void Receive(WorldSnapshot snapshot) => Coop<WorkView>.Receive(snapshot, got => Published = got);
 
     public void Ready(World world, bool fromSave) => Solve(world);
 
