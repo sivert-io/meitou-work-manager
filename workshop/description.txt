@@ -3,8 +3,6 @@ Puts everyone in your base on the job they're best at, keeps the farms harvested
 
 [b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou 0.59.2.
 
-[img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/wm_2_auto_plan.jpg[/img]
-
 [url=https://mods.sivert.io/work-manager][img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/guide.jpg[/img][/url]
 [b]For more details, pictures and help, visit [url=https://mods.sivert.io/work-manager]mods.sivert.io/work-manager[/url][/b]
 
