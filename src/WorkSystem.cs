@@ -52,6 +52,9 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
     readonly Dictionary<string, ulong> _tending = [];   // who looks after each machine that works by itself, by site
     readonly List<Category> _categories = [.. Categories.Default];
     readonly Dictionary<Station, int> _backupLoad = [];   // how many people have each station as a backup this solve, to spread them
+    readonly Dictionary<ulong, string> _at = [];          // the station each person had after the last solve, by lasting id, so they stay there (see Settle)
+    readonly Dictionary<string, ulong> _filling = [];     // who keeps each empty station topped up, by site, so that doesn't hop around either
+    readonly Dictionary<ulong, Station> _spare = [];      // the place each person has this solve for when their own station has nothing to do
     long _nextSolve;
 
     // The job list each managed person had before the work manager took over, by lasting id, given back when it lets go of them (Managed off, the
@@ -94,6 +97,8 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
         // The stations whose job the player deleted from their list
         public required IReadOnlySet<(ulong, string)> Refused { get; init; }
         public bool Takes(Station s) => Near(s) && !Refused.Contains((Lasting, s.Config.Site));
+        // Working there, or on the way
+        public bool IsAt(Station s) => Cold.OperateSite == s.Config.Site;
         public float Skill(int stat) => stat > 0 && Cold.Stats is { } s ? s.Stored((StatsEnumerated)stat) : 0;
     }
 
@@ -222,8 +227,10 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
         if (_enabled)
         {
             Assign([.. stations.Where(s => !s.Auto)], workers);
+            Settle([.. stations.Where(s => !s.Auto)], workers);
             Supply(stations, workers); _backupLoad.Clear();
             Tend(stations, workers, people.Find(p => p.Lasting == _hauler));
+            Spares(people, stations);
             foreach (var person in people)
             {
                 var (work, train) = Jobs(person, stations);
@@ -639,9 +646,7 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
             int want = Math.Min(station.Config.Workers, station.Max) - station.Assigned.Count;
             if (station.Config.Rule == StationRule.Off || want <= 0) continue;
 
-            var later = stations.Skip(i + 1).Where(s => !s.Dummy && s.Data.Stat != station.Data.Stat && s.Data.Stat != (int)StatsEnumerated.Labouring
-                && (s.Config.Rule is StationRule.Best or StationRule.AtLeast || s.Config.Rule == StationRule.Anyone && s.Config.Workers > 0)).ToList();
-            var picked = Ranked(station, free, later).Take(want).ToList();
+            var picked = Ranked(station, free, Later(stations, i)).Take(want).ToList();
             station.Assigned.AddRange(picked);
             foreach (var p in picked) free.Remove(p);
         }
@@ -657,11 +662,77 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
         var ok = candidates.Where(p => Fits(station, p));
         return station.Config.Rule switch
         {
-            StationRule.Anyone => ok.OrderByDescending(p => p.Skill(stat) * (stat == (int)StatsEnumerated.Labouring ? LabourWeight : 1)
-                - (later.Count == 0 ? 0 : later.Max(s => p.Skill(s.Data.Stat)))).ThenBy(p => p.Slot),
+            StationRule.Anyone => ok.OrderByDescending(p => Suits(station, p, later)).ThenBy(p => p.Slot),
             StationRule.Lowest => ok.OrderBy(p => p.Skill(stat)).ThenBy(p => p.Slot),
             _ => ok.OrderByDescending(p => p.Skill(stat)).ThenBy(p => p.Slot),
         };
+    }
+
+    // How well someone suits a station by its rule, higher is better
+    static float Suits(Station station, Person p, List<Station> later)
+    {
+        int stat = station.Data.Stat;
+        return station.Config.Rule switch
+        {
+            StationRule.Anyone => p.Skill(stat) * (stat == (int)StatsEnumerated.Labouring ? LabourWeight : 1) - (later.Count == 0 ? 0 : later.Max(s => p.Skill(s.Data.Stat))),
+            StationRule.Lowest => -p.Skill(stat),
+            _ => p.Skill(stat),
+        };
+    }
+
+    static List<Station> Later(List<Station> stations, int i) => [.. stations.Skip(i + 1).Where(s => !s.Dummy && s.Data.Stat != stations[i].Data.Stat
+        && s.Data.Stat != (int)StatsEnumerated.Labouring
+        && (s.Config.Rule is StationRule.Best or StationRule.AtLeast || s.Config.Rule == StationRule.Anyone && s.Config.Workers > 0))];
+
+    // A place at a station. Bar: how well the person it was meant for suits it
+    sealed class Seat(Station station, List<Station> later, Person person)
+    {
+        public readonly Station Station = station;
+        public Person Person = person;
+        readonly float _bar = Suits(station, person, later) - 2 - person.Skill(station.Data.Stat) / 10;
+
+        // About as good there as the one it was meant for
+        public bool Takes(Person p) => Fits(Station, p) && Suits(Station, p, later) >= _bar;
+    }
+
+    // Everyone back to the station they had, where that makes little difference. Assign starts over every time, so one person who comes or goes
+    // (a builder who is done, someone knocked out) moved everybody one station along, and they ran across the base instead of working. The
+    // stations that get people, and how many, stay as Assign had it. Each swap puts one person back for good, so this ends
+    void Settle(List<Station> stations, List<Person> people)
+    {
+        var seats = new List<Seat>();
+        for (int i = 0; i < stations.Count; i++)
+        {
+            if (stations[i].Assigned.Count == 0) continue;
+            var later = Later(stations, i);
+            seats.AddRange(stations[i].Assigned.Where(people.Contains).Select(p => new Seat(stations[i], later, p)));
+        }
+        bool Home(Person p, Station s) => _at.GetValueOrDefault(p.Lasting) == s.Config.Site;
+
+        bool moved = true;
+        while (moved)
+        {
+            moved = false;
+            foreach (var person in people)
+            {
+                var now = seats.Find(x => x.Person == person);
+                if (now is not null && Home(person, now.Station)) continue;
+                var home = seats.Where(x => Home(person, x.Station) && !Home(x.Person, x.Station) && x.Takes(person) && (now is null || now.Takes(x.Person)))
+                    .OrderBy(x => now is not null && Home(x.Person, now.Station) ? 0 : 1).FirstOrDefault();
+                if (home is null) continue;
+                if (now is not null) now.Person = home.Person;
+                home.Person = person;
+                moved = true;
+            }
+        }
+
+        foreach (var station in stations)
+        {
+            station.Assigned.RemoveAll(people.Contains);
+            station.Assigned.AddRange(seats.Where(x => x.Station == station).Select(x => x.Person));
+        }
+        _at.Clear();
+        foreach (var seat in seats) _at[seat.Person.Lasting] = seat.Station.Config.Site;
     }
 
     static bool Fits(Station station, Person p)
@@ -684,6 +755,8 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
     void Supply(List<Station> stations, List<Person> people)
     {
         _fills.Clear();
+        var before = new Dictionary<string, ulong>(_filling);
+        _filling.Clear();
         if (!_supply || people.Count == 0) return;
         var count = people.ToDictionary(p => p.Id, _ => 0);
 
@@ -697,7 +770,7 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
             var helpers = people
                 .Where(p => count[p.Id] == 0 && p.Takes(farm) && !farm.Assigned.Contains(p)
                     && stations.Find(s => s.Assigned.Contains(p)) is not { Config.Rule: StationRule.AtLeast or StationRule.Best })
-                .OrderByDescending(p => p.Skill(farm.Data.Stat)).ThenBy(p => p.Slot)
+                .OrderByDescending(p => p.IsAt(farm)).ThenByDescending(p => p.Skill(farm.Data.Stat)).ThenBy(p => p.Slot)
                 .Take(Math.Max(0, crew));
             foreach (var helper in helpers)
             {
@@ -712,12 +785,13 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
         {
             var filler = people
                 .Where(p => count[p.Id] < 2 && p.Takes(station))
-                .OrderBy(p => count[p.Id])
+                .OrderByDescending(p => before.GetValueOrDefault(station.Config.Site) == p.Lasting).ThenBy(p => count[p.Id])
                 .ThenBy(p => stations.Find(s => s.Assigned.Contains(p)) is { Config.Rule: StationRule.AtLeast or StationRule.Best } ? 1 : 0)
                 .ThenBy(p => stations.Find(s => s.Assigned.Contains(p)) is { } own ? p.Skill(own.Data.Stat) * (own.Data.Stat == (int)StatsEnumerated.Labouring ? LabourWeight : 1) : 0)
                 .ThenBy(p => p.Slot)
                 .FirstOrDefault();
             if (filler is null) continue;
+            _filling[station.Config.Site] = filler.Lasting;
             count[filler.Id]++;
             if (!_fills.TryGetValue(filler.Id, out var list)) _fills[filler.Id] = list = [];
             list.Add(station);
@@ -769,7 +843,36 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
         }
     }
 
-    // A person's managed jobs: their station, backups with room, then dummies they can still learn from
+    // Whether someone could take a free place at this station, next to their own
+    bool Open(Station s, Person p, Station? primary) =>
+        s != primary && _fills.GetValueOrDefault(p.Id)?.Contains(s) != true && !s.Dummy && !s.Auto && s.Assigned.Count < s.Max && Fits(s, p);
+
+    // Whether there's something to do there right now, as far as the station itself shows
+    static bool HasWork(Station s) => s.Machine.Farm is { } farm ? farm.Status == FarmStatus.Harvest || s.Machine.HasEmptyInputs
+        : !s.Machine.HasEmptyInputs && s.Machine.Output is not { Full: true };
+
+    // The free places at stations with work, one for each person at most, and whoever has nothing to do at their own station first. When several
+    // had the same mine as a backup, whoever left it for a moment came back to a full one, and they ran from mine to mine. Whoever is at a place stays,
+    // also while they fetch something for it
+    void Spares(List<Person> people, List<Station> stations)
+    {
+        _spare.Clear();
+        var free = stations.ToDictionary(s => s, s => s.Max - s.Assigned.Count - _fills.Values.Count(f => f.Contains(s)));
+        var own = people.ToDictionary(p => p, p => stations.Find(s => s.Assigned.Contains(p)));
+        foreach (var person in people.OrderBy(p => own[p] is { Dummy: false } at && HasWork(at) ? 2 : free.Keys.Any(s => p.IsAt(s) && Open(s, p, own[p])) ? 0 : 1).ThenBy(p => p.Slot))
+        {
+            var spare = free.Where(x => x.Value > 0 && (HasWork(x.Key) || person.IsAt(x.Key)) && Open(x.Key, person, own[person])).Select(x => x.Key)
+                .OrderByDescending(person.IsAt)
+                .ThenByDescending(s => person.Cold.Jobs.Exists(j => j.Type == s.Row && j.Site == s.Config.Site))
+                .ThenBy(s => Rank(s.Data)).ThenByDescending(s => free[s]).ThenByDescending(s => person.Skill(s.Data.Stat)).ThenBy(s => s.Config.Site, StringComparer.Ordinal)
+                .FirstOrDefault();
+            if (spare is null) continue;
+            free[spare]--;
+            _spare[person.Lasting] = spare;
+        }
+    }
+
+    // A person's managed jobs: their station, the spare place they got, backups with room, then dummies they can still learn from
     (List<(TaskType Row, string Site)> Work, List<(TaskType Row, string Site)> Train) Jobs(Person person, List<Station> stations)
     {
         var jobs = new List<(TaskType, string)>();
@@ -783,9 +886,11 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
         // Backups, for when their own station has nothing to do (a growing crop): first the stations with room highest in the priority order
         // (food first by default, so a farmer goes on to the next farm to water or harvest), then the ones that use what they're best at
         // (a strong labourer to the mine before the dummy). Skill alone sent every farmer to the mines: everyone's labouring beats farming
+        var spare = _spare.GetValueOrDefault(person.Lasting);
+        if (spare is not null) jobs.Add((spare.Row, spare.Config.Site));
         var open = stations
             .Select((s, index) => (Station: s, Index: index))
-            .Where(x => x.Station != primary && fills?.Contains(x.Station) != true && !x.Station.Dummy && !x.Station.Auto && x.Station.Assigned.Count < x.Station.Max && Fits(x.Station, person))
+            .Where(x => Open(x.Station, person, primary) && !HasWork(x.Station) && x.Station != spare)
             .ToList();
         var backups = open.OrderBy(x => Rank(x.Station.Data)).ThenBy(x => x.Station.Assigned.Count + _backupLoad.GetValueOrDefault(x.Station))
             .ThenByDescending(x => person.Skill(x.Station.Data.Stat)).ThenBy(x => x.Index)
@@ -1014,7 +1119,7 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
     public void Write(Stream stream)
     {
         using var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true);
-        w.Write(10);
+        w.Write(11);
         w.Write(_enabled);
         w.Write(_autoTrain);
         w.Write(_weaponXp);
@@ -1065,13 +1170,25 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
             w.Write(id);
             w.Write(site);
         }
+        w.Write(_at.Count);
+        foreach (var (id, site) in _at.OrderBy(pair => pair.Key))
+        {
+            w.Write(id);
+            w.Write(site);
+        }
+        w.Write(_filling.Count);
+        foreach (var (site, id) in _filling.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            w.Write(site);
+            w.Write(id);
+        }
     }
 
     public void Read(Stream stream)
     {
         using var r = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
         int version = r.ReadInt32();
-        if (version is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10)) return;
+        if (version is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11)) return;
         _enabled = r.ReadBoolean();
         _autoTrain = r.ReadBoolean();
         _weaponXp = r.ReadBoolean();
@@ -1141,6 +1258,10 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
             Lists(r, _added);
             for (int i = r.ReadInt32(); i > 0; i--) _refused.Add((r.ReadUInt64(), r.ReadString()));
         }
+        _at.Clear();
+        for (int i = version < 11 ? 0 : r.ReadInt32(); i > 0; i--) _at[r.ReadUInt64()] = r.ReadString();
+        _filling.Clear();
+        for (int i = version < 11 ? 0 : r.ReadInt32(); i > 0; i--) _filling[r.ReadString()] = r.ReadUInt64();
         _wiped.Clear();
         if (version >= 7) return;
         _wiped.UnionWith(_own.Keys);

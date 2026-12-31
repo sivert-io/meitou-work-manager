@@ -161,11 +161,13 @@ The mod plans again every 10 seconds of game time, and right after you change an
    - building and repairing, if they're a builder and there's something to build
    - a ripe farm to harvest or an empty machine to fill, if they were picked for one
    - their own station
+   - one free place at a station that has work right now, which stays theirs, so two people don't run to the same one
    - 4 backups from the top priority categories, spread so different people cover different farms
    - 3 backups that use what they're best at
    - training dummies they can still learn from
 5. The hauler gets the automatic machines, then a hauling job for every storage you own, the ones for food first.
-6. The game's own job system works down the list. When their station has nothing to do, like a crop that's still growing, they move to the next job.
+6. People keep the station they have from one plan to the next, unless someone else is clearly better at it.
+7. The game's own job system works down the list. When their station has nothing to do, like a crop that's still growing, they move to the next job.
 
 </details>
 
