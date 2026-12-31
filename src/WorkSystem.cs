@@ -3,9 +3,11 @@ using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Gameplay.Construction;
 using Meitou.Data.Save;
+using Meitou.Data.Fcs;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Player;
+using Meitou.Simulation.Population;
 using Meitou.Simulation.Combat;
 using Meitou.Simulation.Construction;
 using Meitou.Simulation.Factions;
@@ -20,7 +22,7 @@ namespace WorkManager;
 // backup stations that still have room, then the training dummies they can still learn from. The game's own job system does the work: the
 // first job on the list that can run wins, so a blocked station passes them on to the next. While the auto plan is on (the default) it also
 // picks the station order, rules and worker counts itself; moving a station or changing its rule turns the auto plan off
-sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldReady, IPausedCommandHandler
+sealed class WorkSystem(PopulationSystem? population, string? debugPath) : ITickSystem, IModSaveData, IWorldReady, IPausedCommandHandler
 {
     const int SolveEveryTicks = 300;
     const int PriorityBackups = 4, SkillBackups = 3, HarvestCrew = 3;
@@ -608,10 +610,35 @@ sealed class WorkSystem(string? debugPath) : ITickSystem, IModSaveData, IWorldRe
         : d.Function is MachineData.RefineryFunction or MachineData.ItemFurnaceFunction ? Category.Refining
         : Category.Other;
 
-    // Whether a farm or food station feeds people. Fibre farms (cotton, hemp) and drink stills don't; everything else in the food chain does
-    // (cactus, wheat, the grain silo and stoves), even when its crop is an ingredient rather than a meal
-    static readonly string[] NotFood = ["cotton", "hemp", "grog", "rum", "sake", "still", "brew"];
-    static bool MakesFood(MachineData d) => !NotFood.Any(w => d.Name.Contains(w, StringComparison.OrdinalIgnoreCase));
+    // Whether a farm or food station feeds people: what it makes can be eaten, or ends up in something that can (cactus, wheat, flour). Cotton, hemp
+    // and drinks don't. By the game's recipes and not by names, which are translated when the game isn't in English
+    bool MakesFood(MachineData d)
+    {
+        if ((_food ??= Edible()) is not { } food) return true;
+        if (d.Output is { } made) return food.Contains(made.Item);
+        return d.Craft is not { Options.Count: > 0 } bench || bench.Options.Any(o => food.Contains(o.Item));
+    }
+
+    // Everything people can eat, cooked or raw, and everything it's made from
+    HashSet<string>? _food;
+    HashSet<string>? Edible()
+    {
+        if (population?.Data?.Db is not { } db) return null;
+        var recipes = db.OfType(FcsRecordType.Item).SelectMany(item => item.GetReferences("ingredients").Select(part => (Made: item.StringId, From: part.TargetStringId))).ToList();
+        foreach (var building in db.OfType(FcsRecordType.Building))
+            if (MachineData.From(db, building) is { Output: { } made } machine) recipes.AddRange(machine.Inputs.Select(input => (made.Item, input.Item)));
+        const int meal = 3, raw = 15;      // the game's "item function"
+        var food = db.OfType(FcsRecordType.Item).Where(item => item.GetInt("item function") is meal or raw).Select(item => item.StringId).ToHashSet(StringComparer.Ordinal);
+        int before;
+        do
+        {
+            before = food.Count;
+            foreach (var (made, from) in recipes)
+                if (food.Contains(made)) food.Add(from);
+        }
+        while (food.Count > before);
+        return food;
+    }
 
     // Where a station sorts in the auto plan: by its category's place in the priority order, training dummies last
     int Rank(MachineData d) => Math.Max(0, _categories.IndexOf(Kind(d)));
