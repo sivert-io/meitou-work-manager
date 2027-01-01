@@ -17,12 +17,18 @@ using Meitou.Simulation.Production;
 
 namespace WorkManager;
 
+// One simulation side for each clan
+sealed class WorkClans(Func<WorkSystem> make) : PerClan<WorkView>(make), IModSaveData, IPausedCommandHandler
+{
+    protected override object Send(List<(int Clan, WorkView View)> all) => Coop<WorkView>.Send(all);
+}
+
 // The dispatcher. Every 10 seconds of game time, and right after any edit (paused too), it ranks the player's stations, gives each one the best
 // free people its rule allows, and replaces each managed character's job list with the result: their station first, then up to three
 // backup stations that still have room, then the training dummies they can still learn from. The game's own job system does the work: the
 // first job on the list that can run wins, so a blocked station passes them on to the next. While the auto plan is on (the default) it also
 // picks the station order, rules and worker counts itself; moving a station or changing its rule turns the auto plan off
-sealed class WorkSystem(PopulationSystem? population, string? debugPath) : ITickSystem, IModSaveData, IWorldReady, IPausedCommandHandler, ISnapshotSource
+sealed class WorkSystem(PopulationSystem? population, string? debugPath) : IModSaveData, IClanBrain<WorkView>
 {
     const int SolveEveryTicks = 300;
     const int PriorityBackups = 4, SkillBackups = 3, HarvestCrew = 3;
@@ -104,10 +110,20 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : ITick
         public float Skill(int stat) => stat > 0 && Cold.Stats is { } s ? s.Stored((StatsEnumerated)stat) : 0;
     }
 
-    object? ISnapshotSource.Publish(World world) => Coop<WorkView>.Send(Published);
+    public WorkView Shown => Published;
+
+    object IClanBrain<WorkView>.Blank => WorkView.Empty;
+
+    object IClanBrain<WorkView>.Screen
+    {
+        get => Shown;
+        set => Put((WorkView)value);
+    }
 
     // On a player's side of a shared game
-    internal static void Receive(WorldSnapshot snapshot) => Coop<WorkView>.Receive(snapshot, got => Published = got);
+    internal static void Receive(WorldSnapshot snapshot) => Coop<WorkView>.Receive(snapshot, Put);
+
+    static void Put(WorkView got) => Published = got;
 
     public void Ready(World world, bool fromSave) => Solve(world);
 
@@ -444,7 +460,7 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : ITick
     // Every storage of the player's as a hauling job, the ones for what the most important stations make first
     List<(TaskType Row, string? Site)> Stores(World world, List<Station> stations)
     {
-        int faction = world.Player.Faction;
+        int faction = Clan.Faction;
         return [.. world.Machines.All
             .Where(m => m.Data.IsStorageBuilding && m.Storage is not null && world.Buildings.Find(m.Site) is { Complete: true } site && site.Owner == faction)
             .OrderBy(m => stations.Where(s => s.Data.Output is { } made && m.Data.StorageLimit.Contains(made.Item)).Select(s => Rank(s.Data)).DefaultIfEmpty(int.MaxValue).Min())
@@ -475,7 +491,7 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : ITick
     // ones are added at the end with a default rule, gone ones dropped
     List<Station> Stations(World world)
     {
-        int faction = world.Player.Faction;
+        int faction = Clan.Faction;
         var found = new Dictionary<string, (Machine Machine, string Name, Vector3 Position)>();
         foreach (var machine in world.Machines.All)
         {
@@ -506,12 +522,12 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : ITick
     // The player's living people (no animals, prisoners or slaves), in slot order; the managed ones are returned, everyone in `all`
     List<Person> People(World world, out List<Person> all)
     {
-        int faction = world.Player.Faction;
+        int faction = Clan.Faction;
         var table = world.Characters;
         all = [];
         for (int slot = 0; slot < table.HighWater; slot++)
         {
-            if (table.Cold(slot) is not { IsPlayer: true, DiedTick: < 0, IsImprisoned: false } cold || cold.Faction != faction) continue;
+            if (Clan.Ours(world, slot) is not { IsPlayer: true, DiedTick: < 0, IsImprisoned: false } cold || cold.Faction != faction) continue;
             if (SquadRegistry.IsAnimal(cold) || cold.SlaveState != 0) continue;
             var id = table.IdOf(slot);
             // A squad that runs itself, like the townspeople of the Fiefdom mod: they get their jobs from whoever runs them
@@ -983,7 +999,7 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : ITick
         var table = world.Characters;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
-            var cold = table.Cold(slot);
+            var cold = Clan.Ours(world, slot);
             string? now = cold is { IsPlayer: true, Operating: true, OperateSite: { } site } && world.Machines.Find(site) is { Farm: not null } ? site : null;
             if (farming.TryGetValue(slot, out var was) && was != now)
             {
@@ -1001,7 +1017,7 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : ITick
         var table = world.Characters;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
-            if (table.Cold(slot) is not { IsPlayer: true, Operating: true, OperateSite: { } siteId, Stats: { } stats } cold) continue;
+            if (Clan.Ours(world, slot) is not { IsPlayer: true, Operating: true, OperateSite: { } siteId, Stats: { } stats } cold) continue;
             if (world.Machines.Find(siteId) is not { Data: { IsTraining: true } data }) continue;
             if (data.Stat != (int)StatsEnumerated.MeleeAttack || cold.Fighter?.Weapon is not { } weapon) continue;
 
@@ -1042,7 +1058,7 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : ITick
         Published = new WorkView(_enabled, _autoTrain, _weaponXp, _autoPlan, _supply, views, people) { Categories = [.. _categories], Roles = _roles,
             Builders = !_build ? BuilderMode.Off : _pickedBuilders.Count > 0 ? BuilderMode.Picked : BuilderMode.Auto, Building = _enabled && building };
 
-        if (debugPath is not null) Dump(stations, everyone, managed);
+        if (debugPath is not null && Clan.First) Dump(stations, everyone, managed);
     }
 
     // The debug dump: every solve rewrites debug.txt in the mod's folder with each station's rule and workers, and each person's work skills,
