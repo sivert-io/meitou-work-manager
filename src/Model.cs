@@ -103,6 +103,8 @@ public sealed record StationView(string Site, string Name, string Skill, bool Du
     int Workers, IReadOnlyList<(string Name, int Skill)> Assigned)
 {
     public bool Auto { get; init; }   // works by itself; Assigned is who brings and fetches
+    public string Type { get; init; } = "";     // what it's called in the build menu, when the player gave it another name
+    [System.Text.Json.Serialization.JsonIgnore] public string Called => Type.Length > 0 ? $"{Name} ({Type})" : Name;
 }
 
 public sealed record PersonView(ulong Id, CharacterId Character, string Name, bool Managed, string Doing)

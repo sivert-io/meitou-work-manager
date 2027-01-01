@@ -101,6 +101,8 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : IModS
         public int Max => Math.Max(1, Data.MaxOperators);
         public TaskType Row => Dummy ? TaskType.UseTrainingDummy : TaskType.OperateMachinery;
         public readonly List<Person> Assigned = [];
+        public string? Given { get; init; }     // the player's own name for it. Only shown: the auto plan goes by the kind of station
+        public string Shown => Given ?? Name;
     }
 
     sealed record Person(int Slot, CharacterId Id, CharacterCold Cold, ulong Lasting, Vector3 Position)
@@ -572,7 +574,8 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : IModS
             });
         }
 
-        return [.. _order.Where(c => found.ContainsKey(c.Site)).Select(c => new Station(c, found[c.Site].Machine, found[c.Site].Name, found[c.Site].Position))];
+        return [.. _order.Where(c => found.ContainsKey(c.Site)).Select(c => new Station(c, found[c.Site].Machine, found[c.Site].Name, found[c.Site].Position)
+            { Given = world.Buildings.Find(c.Site)?.CustomName is { Length: > 0 } given && given != found[c.Site].Name ? given : null })];
     }
 
     // The player's living people (no animals, prisoners or slaves), in slot order; the managed ones are returned, everyone in `all`
@@ -1097,10 +1100,10 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : IModS
 
     void Publish(World world, List<Station> stations, List<Person> everyone, List<Person> managed, List<Person> near, bool building)
     {
-        var views = stations.Select(s => new StationView(s.Config.Site, s.Name, SkillName(s.Data.Stat), s.Dummy, s.Cap, s.Max, s.Config.Rule,
+        var views = stations.Select(s => new StationView(s.Config.Site, s.Shown, SkillName(s.Data.Stat), s.Dummy, s.Cap, s.Max, s.Config.Rule,
             s.Config.Threshold, s.Config.Workers,
             [.. (s.Auto ? everyone.Where(p => _enabled && _tending.GetValueOrDefault(s.Config.Site) == p.Lasting) : s.Assigned).Select(p => (p.Cold.Name, (int)p.Skill(s.Data.Stat)))])
-            { Auto = s.Auto }).ToList();
+            { Auto = s.Auto, Type = s.Given is null ? "" : s.Name }).ToList();
         // In the order of the squad tabs
         var squads = everyone.Select(p => p.Cold.SquadId).Distinct().Select(id => world.Squads.Find(id)).OfType<Squad>()
             .OrderBy(q => q.Index).ThenBy(q => q.Id).Select((q, i) => (Squad: q, Place: i)).ToDictionary(x => x.Squad.Id, x => (x.Squad.Name, x.Place));
@@ -1112,7 +1115,7 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : IModS
                 : !near.Contains(p) ? "Away from base"
                 : p.Down ? "Knocked out"
                 : p.Off ? "Jobs switched off"
-                : stations.Find(s => s.Assigned.Contains(p)) is { } at ? at.Name
+                : stations.Find(s => s.Assigned.Contains(p)) is { } at ? at.Shown
                 : _autoTrain && stations.Exists(s => s.Dummy && s.Config.Rule != StationRule.Off && p.Skill(s.Data.Stat) < s.Cap) ? "Training"
                 : "Free";
             if (isManaged && _enabled && p.Lasting == _hauler) doing = "Hauler";
@@ -1135,7 +1138,7 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : IModS
     {
         try
         {
-            var names = stations.ToDictionary(s => s.Config.Site, s => s.Name);
+            var names = stations.ToDictionary(s => s.Config.Site, s => s.Shown);
             string Site(string? id) => id is null ? "-" : names.TryGetValue(id, out var n) ? n : id;
             var lines = new List<string>
             {
@@ -1148,7 +1151,7 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : IModS
             for (int i = 0; i < stations.Count; i++)
             {
                 var s = stations[i];
-                lines.Add($"{i + 1,3}. {s.Name} [{SkillName(s.Data.Stat)}, {Kind(s.Data).ToString().ToLowerInvariant()}{(s.Dummy ? $", cap {s.Cap}" : "")}] "
+                lines.Add($"{i + 1,3}. {s.Shown} [{(s.Given is null ? "" : s.Name + ", ")}{SkillName(s.Data.Stat)}, {Kind(s.Data).ToString().ToLowerInvariant()}{(s.Dummy ? $", cap {s.Cap}" : "")}] "
                     + $"{Rules.Label(s.Config.Rule, s.Config.Threshold)} {Math.Min(s.Config.Workers, s.Max)}/{s.Max}: "
                     + string.Join(", ", s.Assigned.Select(p => $"{p.Cold.Name} {(int)p.Skill(s.Data.Stat)}"))
                     + (s.Machine.HasEmptyInputs ? "  [EMPTY INPUT]" : ""));
@@ -1161,8 +1164,8 @@ sealed class WorkSystem(PopulationSystem? population, string? debugPath) : IModS
                 string skills = string.Join(" ", WorkSkills.Select(k => $"{Short(k)}{(int)p.Skill((int)k)}"));
                 lines.Add($"- {p.Cold.Name}{(managed.Contains(p) ? "" : " (not managed)")}{(p.Lasting == _medic ? " (medic)" : p.Lasting == _hauler ? " (hauler)" : "")}{(_builders.Contains(p.Lasting) ? " (builder)" : "")}");
                 lines.Add($"    skills: {skills}");
-                if (_fills.TryGetValue(p.Id, out var fill)) lines.Add($"    filling or harvesting first: {string.Join(", ", fill.Select(f => f.Name))}");
-                lines.Add($"    assigned: {at?.Name ?? "nothing"}; now: {p.Cold.Running?.Row} {(p.Cold.Operating ? "operating " + Site(p.Cold.OperateSite) : "not operating")}");
+                if (_fills.TryGetValue(p.Id, out var fill)) lines.Add($"    filling or harvesting first: {string.Join(", ", fill.Select(f => f.Shown))}");
+                lines.Add($"    assigned: {at?.Shown ?? "nothing"}; now: {p.Cold.Running?.Row} {(p.Cold.Operating ? "operating " + Site(p.Cold.OperateSite) : "not operating")}");
                 lines.Add($"    jobs: {string.Join(" > ", p.Cold.Jobs.Select(j => $"{j.Type}@{Site(j.Site)}"))}");
             }
             File.WriteAllLines(debugPath!, lines);

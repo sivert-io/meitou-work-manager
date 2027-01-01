@@ -152,7 +152,7 @@ static class MeitouWindow
             bool on = st.Site == chosen;
             int want = Math.Min(st.Workers, st.MaxWorkers);
             string fill = st.Rule == StationRule.Off ? "off" : st.Auto ? st.Assigned.Count == 0 ? "nobody" : Look.Fit(c, st.Assigned[0].Name, 62 * s, 11) : want == 0 ? "none" : $"{st.Assigned.Count} of {want}";
-            if (Look.Row(c, "pick" + i, row, on, st.Auto ? $"{st.Name}: works by itself, someone brings what it needs" : $"{st.Name}: uses {st.Skill}" + (st.Dummy ? $", trains up to {st.Cap}" : ""))) ui.Selected = st.Site;
+            if (Look.Row(c, "pick" + i, row, on, st.Auto ? $"{WorkUi.Plain(st.Called)}: works by itself, someone brings what it needs" : $"{WorkUi.Plain(st.Called)}: uses {st.Skill}" + (st.Dummy ? $", trains up to {st.Cap}" : ""))) ui.Selected = st.Site;
             // Number, name, rule and workers each in their own column
             float ty = row.Y + (row.Height - 13 * s) / 2, right = row.X + row.Width - 9 * s, rule = right - 144 * s;
             Look.Right(c, (i + 1).ToString(CultureInfo.InvariantCulture), row.X + 26 * s, ty, 11, t.GreyedBright);
@@ -189,7 +189,7 @@ static class MeitouWindow
         if (c.Button("up", new UiRect(x + w - 2 * moveW - 5 * s, y, moveW, 26 * s), "Move up", disabled: place <= 0, tooltip: "More important" + auto)) ui.Move(st.Site, -1);
         if (c.Button("down", new UiRect(x + w - moveW, y, moveW, 26 * s), "Move down", disabled: place >= view.Stations.Count - 1, tooltip: "Less important" + auto)) ui.Move(st.Site, +1);
         y += 21 * s;
-        c.Text($"Number {place + 1}. " + (st.Auto ? "Works by itself" : st.Dummy ? $"Trains {st.Skill.ToLowerInvariant()} up to {st.Cap}" : $"Uses {st.Skill.ToLowerInvariant()}"), x, y, 12, t.GreyedBright);
+        c.Text($"Number {place + 1}. {(st.Type.Length > 0 ? st.Type + ". " : "")}" + (st.Auto ? "Works by itself" : st.Dummy ? $"Trains {st.Skill.ToLowerInvariant()} up to {st.Cap}" : $"Uses {st.Skill.ToLowerInvariant()}"), x, y, 12, t.GreyedBright);
         y += 28 * s;
         if (st.Auto)
         {

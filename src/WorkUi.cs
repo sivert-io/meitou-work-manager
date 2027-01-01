@@ -292,8 +292,8 @@ sealed class WorkUi(ModContext context) : IUiExtension
             row.Children.Add(new UiNode("pick" + i, UiNodeKind.Button)
             {
                 Placement = new UiPlacement(rowW - 2 * (RowH + 3), RowH), Style = chosen ? _rowChosen : _row,
-                Text = $"{i + 1}.  {s.Name}   #9a9488{(s.Auto ? "Works by itself" : Rules.Label(s.Rule, s.Threshold))}  ·  {fill}", Action = _select, Argument = s.Site,
-                Tooltip = $"{s.Name}: uses {s.Skill}" + (s.Dummy ? $", trains up to {s.Cap}" : ""),
+                Text = $"{i + 1}.  {Plain(s.Name, 24)}   #9a9488{(s.Auto ? "Works by itself" : Rules.Label(s.Rule, s.Threshold))}  ·  {fill}", Action = _select, Argument = s.Site,
+                Tooltip = $"{Plain(s.Called)}: uses {s.Skill}" + (s.Dummy ? $", trains up to {s.Cap}" : ""),
             });
             scroll.Children.Add(row);
         }
@@ -324,8 +324,8 @@ sealed class WorkUi(ModContext context) : IUiExtension
         if (s is null) return box;
         _selected = s.Site;     // also when the chosen one is gone
 
-        box.Children.Add(Label("name", s.Name, width, S(22), _title));
-        box.Children.Add(Label("uses", s.Dummy ? $"Trains {s.Skill.ToLowerInvariant()} up to {s.Cap}" : $"Uses {s.Skill.ToLowerInvariant()}", width,
+        box.Children.Add(Label("name", Plain(s.Name), width, S(22), _title));
+        box.Children.Add(Label("uses", (s.Type.Length > 0 ? s.Type + ". " : "") + (s.Dummy ? $"Trains {s.Skill.ToLowerInvariant()} up to {s.Cap}" : $"Uses {s.Skill.ToLowerInvariant()}"), width,
             S(18), _muted));
         box.Children.Add(Label("who", "Who works here", width, S(20), _heading));
 
@@ -372,7 +372,7 @@ sealed class WorkUi(ModContext context) : IUiExtension
                 scroll.Children.Add(Label("ps" + i, p.Squad, rowW, S(22), _heading));
             var row = new UiNode("p" + i) { Placement = new UiPlacement(rowW, S(24)), Flow = UiFlow.Row, Gap = 4 };
             row.Children.Add(Label("pn" + i, p.Name, rowW * 0.36f, S(24), _label));
-            row.Children.Add(Label("pd" + i, p.Doing, rowW * 0.44f, S(24), _muted));
+            row.Children.Add(Label("pd" + i, Plain(p.Doing), rowW * 0.44f, S(24), _muted));
             row.Children.Add(new UiNode("pm" + i, UiNodeKind.Button)
             {
                 Placement = new UiPlacement(rowW * 0.20f - 8, S(24)), Style = _small, Tint = p.Managed ? ChosenTint : null,
@@ -400,6 +400,9 @@ sealed class WorkUi(ModContext context) : IUiExtension
         Placement = new UiPlacement(RowH, RowH), Style = _small, Text = text, Action = action, Argument = argument,
         Tooltip = tooltip,
     };
+
+    // A name the player typed. The classic interface and the tooltips read # as the start of a color, and ## as a #
+    internal static string Plain(string name, int most = 100) => (name.Length > most ? name[..(most - 2)].TrimEnd() + "..." : name).Replace("#", "##");
 
     static UiNode Label(string id, string text, float width, float height, string style) => new(id, UiNodeKind.Label)
     {
