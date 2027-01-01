@@ -1,6 +1,6 @@
 {
   "id": "sivert.workmanager",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "apiVersion": 9,
   "gameVersion": ">=0.39.0",
   "assemblies": ["WorkManager.dll"],

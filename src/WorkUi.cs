@@ -13,7 +13,18 @@ namespace WorkManager;
 sealed class WorkUi(ModContext context) : IUiExtension
 {
     // Sizes follow the game's own window template (Kenshi_WindowCX): a 38 pixel header strip over the window body
-    const float Width = 880, Height = 600, HeaderH = 38, Pad = 12, Gap = 8, RowH = 28, ToolH = 34, LeftW = 450, Inset = 6;
+    // They grow with the screen, like the game's text does
+    float _scale = 1;
+    float S(float size) => size * _scale;
+    float Width => S(880);
+    float Height => S(600);
+    float HeaderH => S(38);
+    float Pad => S(12);
+    float Gap => S(8);
+    float RowH => S(28);
+    float ToolH => S(34);
+    float LeftW => S(450);
+    float Inset => S(6);
 
     // The game's skins (data/gui/skins/kenshi_skins.xml) and fonts, so the window looks like the game's own windows
     const string WindowSkin = "Kenshi_GenericWindowSkin", HeaderSkin = "Kenshi_GenericWindowHeaderSkin", CloseSkin = "Kenshi_CloseButtonSkin",
@@ -34,10 +45,13 @@ sealed class WorkUi(ModContext context) : IUiExtension
 
     public string Id => "workmanager";
 
+    bool _classic;      // as of the last frame. Some versions say the Meitou window opened with the classic interface too, and then draw nothing
+
     // Opens the native Meitou window when the Meitou HUD has it, else this skinned window (the classic HUD)
     public void Toggle()
     {
-        if (context.Interface.IsWindowOpen(MeitouWindow.PanelId)) context.Interface.CloseWindow(MeitouWindow.PanelId);
+        if (_open || _classic) _open = !_open;
+        else if (context.Interface.IsWindowOpen(MeitouWindow.PanelId)) context.Interface.CloseWindow(MeitouWindow.PanelId);
         else if (!context.Interface.OpenWindow(MeitouWindow.PanelId)) _open = !_open;
     }
 
@@ -51,7 +65,7 @@ sealed class WorkUi(ModContext context) : IUiExtension
         _inset = registration.RegisterStyle("inset", new UiStyle { Skin = InsetSkin });
         _caption = registration.RegisterStyle("caption", new UiStyle
         {
-            FontName = Painted, Text = new Vector4(0.86f, 0.82f, 0.74f, 1), TextAlign = "Center", TextScale = 1.1f,
+            FontName = Painted, Text = new Vector4(0.86f, 0.82f, 0.74f, 1), TextAlign = "Center",
         });
         _row = registration.RegisterStyle("row", new UiStyle
         {
@@ -74,8 +88,8 @@ sealed class WorkUi(ModContext context) : IUiExtension
         _close = registration.RegisterStyle("close", new UiStyle { Skin = CloseSkin });
         _label = registration.RegisterStyle("label", new UiStyle { Text = text, FontName = Standard });
         _muted = registration.RegisterStyle("muted", new UiStyle { Text = muted, FontName = Standard });
-        _heading = registration.RegisterStyle("heading", new UiStyle { Text = muted, FontName = Painted, TextScale = 0.9f });
-        _title = registration.RegisterStyle("title", new UiStyle { Text = gold, FontName = Painted, TextScale = 1.15f });
+        _heading = registration.RegisterStyle("heading", new UiStyle { Text = muted, FontName = Painted });
+        _title = registration.RegisterStyle("title", new UiStyle { Text = gold, FontName = Painted });
 
         _closeAction = registration.RegisterAction("close", _ => _open = false);
         _flag = registration.RegisterAction("flag", a => ToggleFlag(a.Argument));
@@ -128,9 +142,18 @@ sealed class WorkUi(ModContext context) : IUiExtension
         SetCategories(order);
     }
 
+    // In a shared game the answer to a click takes a moment. The next click builds on what the last one asked for, or it would undo it
+    WorkView? _latest, _seen;
+
+    WorkView Latest()
+    {
+        if (!ReferenceEquals(_seen, WorkSystem.Published)) (_seen, _latest) = (WorkSystem.Published, null);
+        return _latest ?? WorkSystem.Published;
+    }
+
     internal void ToggleFlag(string which)
     {
-        var v = WorkSystem.Published;
+        var v = Latest();
         if (which == "builders")
         {
             SetBuilders(v.Builders == BuilderMode.Off);
@@ -138,6 +161,7 @@ sealed class WorkUi(ModContext context) : IUiExtension
         }
         bool enabled = v.Enabled ^ (which == "enabled"), train = v.AutoTrain ^ (which == "train"), xp = v.WeaponXp ^ (which == "xp"),
             plan = v.AutoPlan ^ (which == "plan"), supply = v.Supply ^ (which == "supply"), roles = v.Roles ^ (which == "roles");
+        _latest = v with { Enabled = enabled, AutoTrain = train, WeaponXp = xp, AutoPlan = plan, Supply = supply, Roles = roles };
         Send(EditKind.SetFlags, a: (enabled ? 1 : 0) | (train ? 2 : 0) | (xp ? 4 : 0) | (plan ? 8 : 0) | (supply ? 16 : 0) | (roles ? 32 : 0));
     }
 
@@ -150,8 +174,10 @@ sealed class WorkUi(ModContext context) : IUiExtension
 
     internal void SetRule(Func<StationView, StationView> change)
     {
-        if (WorkSystem.Published.Stations.FirstOrDefault(s => s.Site == _selected) is not { } station) return;
+        var v = Latest();
+        if (v.Stations.FirstOrDefault(s => s.Site == _selected) is not { } station) return;
         var next = change(station);
+        _latest = v with { Stations = [.. v.Stations.Select(s => s == station ? next : s)], AutoPlan = false };
         Send(EditKind.SetRule, station.Site, (int)next.Rule, next.Threshold, next.Workers);
     }
 
@@ -167,11 +193,13 @@ sealed class WorkUi(ModContext context) : IUiExtension
 
     UiNode Build(UiFrameContext frame)
     {
+        _classic = frame.Mode != UiMode.Meitou;
         if (!_open) return new UiNode("wm") { Visible = false, Layer = UiOverlayLayer.Popup };
 
         var view = WorkSystem.Published;
         var vp = frame.Viewport;
-        float w = MathF.Min(Width, vp.Width - 20), h = MathF.Min(Height, vp.Height - 20);
+        _scale = MathF.Max(1, vp.Height / 1080f);
+        float w = MathF.Min(Width, vp.Width - S(20)), h = MathF.Min(Height, vp.Height - S(20));
         var root = new UiNode("wm")
         {
             Placement = new UiPlacement(w, h, vp.X + (vp.Width - w) / 2, vp.Y + (vp.Height - h) / 2),
@@ -181,12 +209,12 @@ sealed class WorkUi(ModContext context) : IUiExtension
         var header = new UiNode("header") { Placement = new UiPlacement(w, HeaderH), Style = _header, Flow = UiFlow.Row };
         header.Children.Add(new UiNode("caption", UiNodeKind.Label)
         {
-            Placement = new UiPlacement(w - 40, HeaderH), Text = "Work manager", Style = _caption,
+            Placement = new UiPlacement(w - S(40), HeaderH), Text = "Work manager", Style = _caption,
         });
-        header.Children.Add(new UiNode("closebox") { Placement = new UiPlacement(40, HeaderH), Padding = 3, Flow = UiFlow.Row });
+        header.Children.Add(new UiNode("closebox") { Placement = new UiPlacement(S(40), HeaderH), Padding = 3, Flow = UiFlow.Row });
         header.Children[^1].Children.Add(new UiNode("close", UiNodeKind.Button)
         {
-            Placement = new UiPlacement(31, 32), Style = _close, Action = _closeAction, Tooltip = "Close",
+            Placement = new UiPlacement(S(31), S(32)), Style = _close, Action = _closeAction, Tooltip = "Close",
         });
         root.Children.Add(header);
 
@@ -210,7 +238,7 @@ sealed class WorkUi(ModContext context) : IUiExtension
     UiNode Toolbar(WorkView view, float width)
     {
         var bar = new UiNode("toolbar") { Placement = new UiPlacement(width, ToolH), Flow = UiFlow.Row, Gap = Gap };
-        float bw = (width - 6 * Gap) / 7;
+        float bw = (width - 6 * Gap) / 7.3f;      // one of them has a longer name
         bar.Children.Add(Toggle("plan", view.AutoPlan ? "Auto plan: on" : "Auto plan: off", view.AutoPlan, bw,
             "On: the work manager orders the stations and sets their rules and workers itself, from your stations and people. "
             + "Moving a station or changing its rule turns this off"));
@@ -222,7 +250,7 @@ sealed class WorkUi(ModContext context) : IUiExtension
             "People with nothing to do train on your dummies until they reach each dummy's cap"));
         bar.Children.Add(Toggle("xp", view.WeaponXp ? "Weapon XP: on" : "Weapon XP: off", view.WeaponXp, bw,
             "At a melee attack dummy, the weapon you hold also gains skill, up to the dummy's cap"));
-        bar.Children.Add(Toggle("roles", view.Roles ? "Medic, hauler: on" : "Medic, hauler: off", view.Roles, bw,
+        bar.Children.Add(Toggle("roles", view.Roles ? "Medic, hauler: on" : "Medic, hauler: off", view.Roles, bw * 1.3f,
             "Your best medic also treats and rescues people, and in a base of six or more one person hauls to storage"));
         bar.Children.Add(Toggle("builders", view.Builders == BuilderMode.Off ? "Builders: off" : "Builders: on", view.Builders != BuilderMode.Off, bw,
             "A few people build and repair whenever there's something to do. Everyone else keeps working"));
@@ -239,19 +267,19 @@ sealed class WorkUi(ModContext context) : IUiExtension
     {
         var column = new UiNode("left") { Placement = new UiPlacement(width, height), Flow = UiFlow.Column, Gap = 4 };
         column.Children.Add(Label("lefttitle", view.AutoPlan ? "Stations, highest priority first (auto plan)" : "Stations, highest priority first",
-            width, 22, _heading));
+            width, S(22), _heading));
 
-        var panel = new UiNode("stationsbox") { Placement = new UiPlacement(width, height - 26), Style = _inset, Padding = Inset };
+        var panel = new UiNode("stationsbox") { Placement = new UiPlacement(width, height - S(26)), Style = _inset, Padding = Inset };
         var scroll = new UiNode("stations", UiNodeKind.ScrollView)
         {
-            Placement = new UiPlacement(width - 2 * Inset, height - 26 - 2 * Inset), Flow = UiFlow.Column, Gap = 3,
+            Placement = new UiPlacement(width - 2 * Inset, height - S(26) - 2 * Inset), Flow = UiFlow.Column, Gap = 3,
         };
         if (view.Stations.Count == 0)
         {
-            scroll.Children.Add(Label("none", "No finished stations yet. Build a bench, farm or training dummy.", width - 20, RowH, _muted));
+            scroll.Children.Add(Label("none", "No finished stations yet. Build a bench, farm or training dummy.", width - S(20), RowH, _muted));
         }
 
-        float rowW = width - 2 * Inset - 18;
+        float rowW = width - 2 * Inset - S(18);
         for (int i = 0; i < view.Stations.Count; i++)
         {
             var s = view.Stations[i];
@@ -281,8 +309,8 @@ sealed class WorkUi(ModContext context) : IUiExtension
         var detail = new UiNode("detailbox") { Placement = new UiPlacement(width, detailH), Style = _inset, Padding = Inset + 4 };
         detail.Children.Add(Detail(view, width - 2 * (Inset + 4), detailH - 2 * (Inset + 4)));
         column.Children.Add(detail);
-        column.Children.Add(Label("peopletitle", "People", width, 22, _heading));
-        float peopleH = height - detailH - 30;
+        column.Children.Add(Label("peopletitle", "People", width, S(22), _heading));
+        float peopleH = height - detailH - S(30);
         var people = new UiNode("peoplebox") { Placement = new UiPlacement(width, peopleH), Style = _inset, Padding = Inset };
         people.Children.Add(PeopleList(view, width - 2 * Inset, peopleH - 2 * Inset));
         column.Children.Add(people);
@@ -294,22 +322,22 @@ sealed class WorkUi(ModContext context) : IUiExtension
         var box = new UiNode("detail") { Placement = new UiPlacement(width, height), Flow = UiFlow.Column, Gap = 5 };
         var s = view.Stations.FirstOrDefault(x => x.Site == _selected) ?? view.Stations.FirstOrDefault();
         if (s is null) return box;
-        _selected ??= s.Site;
+        _selected = s.Site;     // also when the chosen one is gone
 
-        box.Children.Add(Label("name", s.Name, width, 22, _title));
+        box.Children.Add(Label("name", s.Name, width, S(22), _title));
         box.Children.Add(Label("uses", s.Dummy ? $"Trains {s.Skill.ToLowerInvariant()} up to {s.Cap}" : $"Uses {s.Skill.ToLowerInvariant()}", width,
-            18, _muted));
-        box.Children.Add(Label("who", "Who works here", width, 20, _heading));
+            S(18), _muted));
+        box.Children.Add(Label("who", "Who works here", width, S(20), _heading));
 
         float bw = (width - 2 * 4) / 3;
         for (int line = 0; line < 2; line++)
         {
-            var buttons = new UiNode("rules" + line) { Placement = new UiPlacement(width, 28), Flow = UiFlow.Row, Gap = 4 };
+            var buttons = new UiNode("rules" + line) { Placement = new UiPlacement(width, S(28)), Flow = UiFlow.Row, Gap = 4 };
             foreach (var rule in Rules.All.Skip(line * 3).Take(3))
             {
                 buttons.Children.Add(new UiNode("rule" + rule, UiNodeKind.Button)
                 {
-                    Placement = new UiPlacement(bw, 28), Style = _small, Text = RuleButton(rule), Tint = rule == s.Rule ? ChosenTint : null,
+                    Placement = new UiPlacement(bw, S(28)), Style = _small, Text = RuleButton(rule), Tint = rule == s.Rule ? ChosenTint : null,
                     Action = _rule, Argument = rule.ToString(), Tooltip = RuleTooltip(rule)
                         + (view.AutoPlan ? ". Changing it turns the auto plan off" : ""),
                 });
@@ -322,13 +350,13 @@ sealed class WorkUi(ModContext context) : IUiExtension
         if (s.Rule != StationRule.Off)
             box.Children.Add(Stepper("wrk", "Workers", $"{Math.Min(s.Workers, s.MaxWorkers)} of {s.MaxWorkers}", _wrkDown, _wrkUp, width));
 
-        box.Children.Add(Label("assignedtitle", "Assigned now", width, 20, _heading));
+        box.Children.Add(Label("assignedtitle", "Assigned now", width, S(20), _heading));
         if (s.Assigned.Count == 0) box.Children.Add(Label("nobody", s.Rule == StationRule.Off ? "Nobody: this station is off" : "Nobody fits the rule",
-            width, 18, _muted));
+            width, S(18), _muted));
         for (int i = 0; i < Math.Min(s.Assigned.Count, 6); i++)
         {
             var (name, skill) = s.Assigned[i];
-            box.Children.Add(Label("as" + i, $"{name}   #9a9488{s.Skill} {skill}", width, 18, _label));
+            box.Children.Add(Label("as" + i, $"{name}   #9a9488{s.Skill} {skill}", width, S(18), _label));
         }
         return box;
     }
@@ -336,18 +364,18 @@ sealed class WorkUi(ModContext context) : IUiExtension
     UiNode PeopleList(WorkView view, float width, float height)
     {
         var scroll = new UiNode("people", UiNodeKind.ScrollView) { Placement = new UiPlacement(width, height), Flow = UiFlow.Column, Gap = 2 };
-        float rowW = width - 18;
+        float rowW = width - S(18);
         for (int i = 0; i < view.People.Count; i++)
         {
             var p = view.People[i];
             if (view.People[0].SquadId != view.People[^1].SquadId && (i == 0 || view.People[i - 1].SquadId != p.SquadId))
-                scroll.Children.Add(Label("ps" + i, p.Squad, rowW, 22, _heading));
-            var row = new UiNode("p" + i) { Placement = new UiPlacement(rowW, 24), Flow = UiFlow.Row, Gap = 4 };
-            row.Children.Add(Label("pn" + i, p.Name, rowW * 0.36f, 24, _label));
-            row.Children.Add(Label("pd" + i, p.Doing, rowW * 0.44f, 24, _muted));
+                scroll.Children.Add(Label("ps" + i, p.Squad, rowW, S(22), _heading));
+            var row = new UiNode("p" + i) { Placement = new UiPlacement(rowW, S(24)), Flow = UiFlow.Row, Gap = 4 };
+            row.Children.Add(Label("pn" + i, p.Name, rowW * 0.36f, S(24), _label));
+            row.Children.Add(Label("pd" + i, p.Doing, rowW * 0.44f, S(24), _muted));
             row.Children.Add(new UiNode("pm" + i, UiNodeKind.Button)
             {
-                Placement = new UiPlacement(rowW * 0.20f - 8, 24), Style = _small, Tint = p.Managed ? ChosenTint : null,
+                Placement = new UiPlacement(rowW * 0.20f - 8, S(24)), Style = _small, Tint = p.Managed ? ChosenTint : null,
                 Text = p.Managed ? "Managed" : "Off",
                 Action = _manage, Argument = p.Id.ToString(CultureInfo.InvariantCulture),
                 Tooltip = p.Managed ? "Click to give this person their own jobs back" : "Click to let the work manager give this person jobs",
@@ -360,9 +388,9 @@ sealed class WorkUi(ModContext context) : IUiExtension
     UiNode Stepper(string id, string label, string value, string down, string up, float width)
     {
         var row = new UiNode(id) { Placement = new UiPlacement(width, RowH), Flow = UiFlow.Row, Gap = 4 };
-        row.Children.Add(Label(id + "l", label, width - 2 * RowH - 70 - 3 * 4, RowH, _label));
+        row.Children.Add(Label(id + "l", label, width - 2 * RowH - S(70) - 3 * 4, RowH, _label));
         row.Children.Add(SmallButton(id + "-", "-", down, "", "Less"));
-        row.Children.Add(Label(id + "v", value, 70, RowH, _label));
+        row.Children.Add(Label(id + "v", value, S(70), RowH, _label));
         row.Children.Add(SmallButton(id + "+", "+", up, "", "More"));
         return row;
     }

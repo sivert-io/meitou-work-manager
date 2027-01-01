@@ -178,7 +178,7 @@ static class MeitouWindow
         c.Well(r);
         var st = view.Stations.FirstOrDefault(x => x.Site == ui.Selected) ?? view.Stations.FirstOrDefault();
         if (st is null) return;
-        ui.Selected ??= st.Site;
+        ui.Selected = st.Site;     // also when the chosen one is gone
 
         float x = r.X + pad, w = r.Width - 2 * pad, y = r.Y + pad;
         // Moving it is done here and not on every line, so the buttons stay under the mouse while the station moves
